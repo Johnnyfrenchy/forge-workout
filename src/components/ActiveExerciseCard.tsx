@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { ConfirmModal } from './ConfirmModal'
 import { ExerciseAnim } from './ExerciseAnim'
 import { patternFor } from '../anim/patterns'
 import type { ExerciseEntry } from '../data/constants'
+import { metronomeKey, startMetronome, stopMetronome, subscribeMetronome } from '../audio/sound'
+import { tempoLabel } from '../audio/cues'
 
 const BODYWEIGHT_IDS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof']
 
@@ -16,11 +18,12 @@ interface Props {
   onMarkLogged: (exIdx: number) => void
   onRequestSwap: (idx: number) => void
   onSkip: (idx: number) => void
+  tempo?: { down: number; up: number } | null
 }
 
 export function ActiveExerciseCard({
   ex, idx, expanded, onExpand,
-  onToggleSetDone, onLogSet, onMarkLogged, onRequestSwap, onSkip,
+  onToggleSetDone, onLogSet, onMarkLogged, onRequestSwap, onSkip, tempo,
 }: Props) {
   const [confirmSkip, setConfirmSkip] = useState(false)
   const [popIdx, setPopIdx] = useState<number | null>(null)
@@ -28,6 +31,14 @@ export function ActiveExerciseCard({
   const doneCount = actualSets.filter(s => s.done).length
   const unit = ex.repUnit || 'reps'
   const isBodyweight = ex.group === 'Core' || BODYWEIGHT_IDS.includes(ex.id)
+  const metroId = `${idx}:${ex.id}`
+  const metroOn = useSyncExternalStore(subscribeMetronome, metronomeKey) === metroId
+  const showTempo = !!tempo && unit !== 'sec'
+  const toggleMetronome = () => {
+    if (!tempo) return
+    if (metroOn) stopMetronome()
+    else startMetronome(metroId, tempo.down, tempo.up)
+  }
   const allDone = ex.sets > 0 && doneCount >= ex.sets
 
   const toggleSet = (i: number) => {
@@ -75,6 +86,15 @@ export function ActiveExerciseCard({
             <button onClick={() => onRequestSwap(idx)} className="btn btn-ghost flex-1 text-[10px] py-2">⇄ REMPLACER</button>
             <button onClick={() => setConfirmSkip(true)} className="btn btn-ghost flex-1 text-[10px] py-2">→ SKIP</button>
           </div>
+
+          {showTempo && (
+            <button
+              onClick={toggleMetronome}
+              className={`btn w-full mb-3 text-[10px] py-2 ${metroOn ? 'btn-primary' : 'btn-ghost'}`}
+            >
+              {metroOn ? '■ STOP TEMPO' : '▶ TEMPO'} {tempoLabel(tempo!.down, tempo!.up)}
+            </button>
+          )}
 
           <div className="space-y-2">
             <div className="grid grid-cols-12 gap-2 font-mono text-[9px] text-[var(--ink-low)] tracking-widest px-1">
@@ -128,7 +148,7 @@ export function ActiveExerciseCard({
             <NoteInput exIdx={idx} value={ex.notes || ''} onLogSet={onLogSet} />
           </div>
 
-          <button onClick={() => onMarkLogged(idx)} className="btn btn-primary w-full mt-3 text-xs">
+          <button onClick={() => { if (metroOn) stopMetronome(); onMarkLogged(idx) }} className="btn btn-primary w-full mt-3 text-xs">
             → EXO SUIVANT
           </button>
         </div>

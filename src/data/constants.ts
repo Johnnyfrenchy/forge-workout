@@ -1,3 +1,4 @@
+import type { SoundSettings } from '../audio/cues'
 import type { Gear, Location } from './gear'
 import type { LastCheckIn, Energy } from '../algo/checkIn'
 
@@ -132,6 +133,7 @@ export interface Settings {
   createdAt: string
   excludedGroups?: string[]  // Bug modéré #3
   lastCheckIn?: LastCheckIn  // dernière réponse au check-in avant séance
+  sound?: Partial<SoundSettings> // bips repos / métronome (défauts : DEFAULT_SOUND)
 }
 
 export interface AppData {
