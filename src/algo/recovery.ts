@@ -2,6 +2,7 @@ import type { Session, ExerciseEntry, Exercise } from '../data/constants'
 import { EXERCISES } from '../data/exercises'
 import { restSecondsFor } from './rest'
 import { buildExerciseEntry } from './exerciseSelector'
+import { t } from '../i18n'
 
 export function daysSinceLastSession(sessions: Session[]): number {
   const completed = sessions.filter(s => s.completed)
@@ -44,9 +45,9 @@ export function applyRecoveryAdjustment(
 
   const durationNote =
     daysSince > 21
-      ? `⚠ Reprise après ${Math.round(daysSince)}j — poids -40%`
+      ? t('rec.longBreak', { days: Math.round(daysSince) })
       : daysSince > 7
-        ? `↓ Reprise après ${Math.round(daysSince)}j — poids -15%`
+        ? t('rec.shortBreak', { days: Math.round(daysSince) })
         : ''
 
   return exercises.map(ex => {
@@ -100,13 +101,6 @@ const HEAVY_REPS_OVERRIDE: Record<string, string> = {
   '5-6': '8-10',
   '6-8': '8-12',
 }
-
-const PHASE_LABELS: readonly string[] = [
-  'volume allégé — technique prioritaire',
-  'montée progressive',
-  'approche du volume cible',
-  'paramètres quasi-nominaux',
-]
 
 /** Reprise après pause (audit 2026-12) : ≥ 14 j → phase 2, ≥ 28 j → phase 1, pendant 2 séances. */
 const RETURN_GAP_DAYS = 14
@@ -183,7 +177,7 @@ export function applyRampPhase(
 ): ExerciseEntry[] {
   const p = Math.max(0, Math.min(3, phase))
   const rpeReduction = RPE_REDUCTION_BY_PHASE[p]
-  const phaseLabel   = PHASE_LABELS[p]
+  const phaseLabel   = t('ramp.phaseLabel', { phase: p })
 
   const adjust = (ex: ExerciseEntry): ExerciseEntry => {
     const tier: RampTier = ex.tier === 'primary' ? 'primary' : 'secondary'
@@ -215,7 +209,7 @@ export function applyRampPhase(
   // Note écrite APRÈS tous les plafonds (sets max, sets totaux, finisher) pour afficher les vrais chiffres
   const withNote = (orig: ExerciseEntry, final: ExerciseEntry): ExerciseEntry => {
     const rpeDiff = (orig.rpeTarget - final.rpeTarget).toFixed(1)
-    const setNote = final.sets < orig.sets ? ` · ${final.sets} sets au lieu de ${orig.sets}` : ''
+    const setNote = final.sets < orig.sets ? ` · ${t('ramp.setsInstead', { sets: final.sets, orig: orig.sets })}` : ''
     const repNote = final.repsTarget !== orig.repsTarget ? ` · ${final.repsTarget} reps` : ''
     return {
       ...final,
@@ -254,7 +248,7 @@ export function applyOnboardingRamp(
 ): ExerciseEntry[] {
   if (completedCount >= ONBOARDING_TOTAL) return exercises
   const phase = Math.min(Math.floor(completedCount / PHASE_SIZE), 3)
-  return applyRampPhase(exercises, phase, `↗ Séance ${completedCount + 1}/${ONBOARDING_TOTAL}`, recentGroups)
+  return applyRampPhase(exercises, phase, t('ramp.onboardingHeader', { n: completedCount + 1, total: ONBOARDING_TOTAL }), recentGroups)
 }
 
 /**
@@ -325,7 +319,7 @@ export function applyTrainingRamp(
   const recentGroups = new Set((last?.exercises ?? []).map(e => e.group))
 
   if (returnPhase !== null && (onboardingPhase === null || returnPhase < onboardingPhase)) {
-    return applyRampPhase(applyRampSubstitutions(exercises, returnPhase, sessions, pool), returnPhase, '↗ Reprise après pause', recentGroups)
+    return applyRampPhase(applyRampSubstitutions(exercises, returnPhase, sessions, pool), returnPhase, t('ramp.returnHeader'), recentGroups)
   }
   if (onboardingPhase === null) return exercises
   return applyOnboardingRamp(applyRampSubstitutions(exercises, onboardingPhase, sessions, pool), completedCount, recentGroups)

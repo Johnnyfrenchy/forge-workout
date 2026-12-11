@@ -4,6 +4,7 @@
 
 import type { ExerciseEntry } from '../data/constants'
 import type { Location } from '../data/gear'
+import { t } from '../i18n'
 
 export type Energy = 'low' | 'ok' | 'high'
 
@@ -61,8 +62,8 @@ export function applyEnergyAdjustment(exercises: ExerciseEntry[], energy: Energy
     const alreadyLight = ex.recoveryAdjusted || ex.deloadAdjusted
     const sets = alreadyLight ? ex.sets : Math.max(MIN_SETS, Math.round(ex.sets * LOW_ENERGY_VOL_MULT))
     const rpeTarget = Math.max(RPE_FLOOR, ex.rpeTarget - LOW_ENERGY_RPE_DROP)
-    const parts = ['🔋 Énergie basse', `RPE ${rpeTarget}`]
-    if (sets < ex.sets) parts.push(`${sets} sets au lieu de ${ex.sets}`)
+    const parts = [t('checkin.lowEnergyNote'), `RPE ${rpeTarget}`]
+    if (sets < ex.sets) parts.push(t('ramp.setsInstead', { sets, orig: ex.sets }))
     return {
       ...ex,
       sets,
@@ -123,11 +124,11 @@ export function fitToTime(exercises: ExerciseEntry[], minutes: number | null): E
   // Dernier recours (séance très chargée sur un créneau très court) : on garde au moins 3 exos
   dropFromEnd(() => out.length > MIN_EXOS_WHEN_SHORT)
 
-  const label = `⏱ Format ${minutes} min`
+  const label = t('checkin.timeNote', { minutes })
   return out.map(e => {
     const orig = exercises.find(o => o.id === e.id)
     if (!orig || orig.sets === e.sets) return e
-    const note = `${label} · ${e.sets} sets au lieu de ${orig.sets}`
+    const note = `${label} · ${t('ramp.setsInstead', { sets: e.sets, orig: orig.sets })}`
     return { ...e, progressionNote: e.progressionNote ? `${note} — ${e.progressionNote}` : note }
   })
 }

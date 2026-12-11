@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { patternFor, type Pattern, type Prop } from '../anim/patterns'
 import { cycleMs, poseAt, SEG } from '../anim/skeleton'
 import { attachPoint, fitBox, focusPath, frame, type Box, type Frame } from '../anim/render'
+import { useT } from '../i18n'
 
 interface Props {
   exerciseId: string
@@ -18,6 +19,7 @@ const LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } a
 
 /** Pictogramme animé du mouvement (silhouette lime, boucle). null si l'exo n'a pas d'animation. */
 export function ExerciseAnim({ exerciseId, size = 88, atMs }: Props) {
+  const tr = useT()
   const pattern = useMemo(() => patternFor(exerciseId), [exerciseId])
   const [ms, setMs] = useState(0)
   const reduced = useMemo(prefersReducedMotion, [])
@@ -56,7 +58,7 @@ export function ExerciseAnim({ exerciseId, size = 88, atMs }: Props) {
       width={size}
       height={(size * 5) / 6}
       role="img"
-      aria-label="Animation du mouvement"
+      aria-label={tr('anim.aria')}
       className="block flex-shrink-0"
       data-loop={cycleMs(pattern.down, pattern.up)}
     >

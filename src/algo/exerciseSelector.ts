@@ -5,6 +5,7 @@ import { computeProgression } from './progression'
 import { restSecondsFor } from './rest'
 import { capSessionVolume, rollingWeekVolume } from './volume'
 import type { Session, ExerciseEntry, LoggedExercise } from '../data/constants'
+import { t } from '../i18n'
 
 const TIMED_ISOS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof', 'h_hollow']
 
@@ -175,8 +176,8 @@ export function buildExerciseEntry(
     // Poids du corps / élastique : on progresse en reps puis en difficulté, pas en kg
     progression.suggestedWeight = null
     progression.note = toppedRange(lastLog, repsTarget)
-      ? 'Haut du range atteint → descente 3-4 s, version unilatérale, élastique plus fort ou sac à dos lesté'
-      : 'Vise +1 à 2 reps par série cette séance'
+      ? t('prog.unloadedTopped')
+      : t('prog.unloadedMore')
   }
 
   // Maison : plafond de charge des haltères → au plafond, on progresse en reps (jusqu'à 20)
@@ -185,8 +186,8 @@ export function buildExerciseEntry(
       repsTarget = `${repsTarget.split('-')[0]}-${HOME_CAPPED_HIGH}`
       progression.suggestedWeight = maxDumbbellKg
       progression.note = toppedRange(lastLog, repsTarget)
-        ? `Haltères au max (${maxDumbbellKg} kg) et ${HOME_CAPPED_HIGH} reps atteintes → descente 3-4 s, pause en bas ou unilatéral`
-        : `Haltères au max (${maxDumbbellKg} kg) → vise +1 à 2 reps par série`
+        ? t('prog.dbMaxTopped', { kg: maxDumbbellKg, reps: HOME_CAPPED_HIGH })
+        : t('prog.dbMaxMore', { kg: maxDumbbellKg })
     } else if (progression.suggestedWeight != null && progression.suggestedWeight > maxDumbbellKg) {
       progression.suggestedWeight = maxDumbbellKg
     }

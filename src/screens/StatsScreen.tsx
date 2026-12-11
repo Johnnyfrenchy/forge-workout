@@ -1,3 +1,4 @@
+import { useT, localizeSessionType } from '../i18n'
 import { useApp } from '../hooks/useApp'
 import { computeFrequency } from '../algo/frequency'
 import { groupFrequencyMap } from '../algo/sessionPicker'
@@ -10,13 +11,14 @@ import {
 
 export function StatsScreen() {
   const { sessions } = useApp()
+  const t = useT()
   const completed = sessions.filter(s => s.completed)
 
   if (completed.length < 2) {
     return (
       <div className="p-6 text-center">
-        <div className="font-display text-xl">Pas assez de données</div>
-        <div className="font-mono text-xs text-[var(--ink-dim)] mt-2">Complète au moins 2 séances pour voir tes stats.</div>
+        <div className="font-display text-xl">{t('stats.empty')}</div>
+        <div className="font-mono text-xs text-[var(--ink-dim)] mt-2">{t('stats.emptyBody')}</div>
       </div>
     )
   }
@@ -57,23 +59,23 @@ export function StatsScreen() {
 
   return (
     <div className="p-4 max-w-screen-md mx-auto pb-safe">
-      <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-4">ANALYTICS</div>
+      <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-4">{t('stats.header')}</div>
 
       <div className="grid grid-cols-3 gap-2 mb-4">
-        <KpiCard label="TOT SESS" value={completed.length} />
-        <KpiCard label="VOL 7J" value={fmtVol(weekData.slice(-1)[0]?.volume || 0)} unit="KG·R" />
-        <KpiCard label="FREQ" value={computeFrequency(sessions, 14).toFixed(1)} unit="/WK" />
+        <KpiCard label={t('stats.totSess')} value={completed.length} />
+        <KpiCard label={t('stats.vol7')} value={fmtVol(weekData.slice(-1)[0]?.volume || 0)} unit="KG·R" />
+        <KpiCard label={t('stats.freq')} value={computeFrequency(sessions, 14).toFixed(1)} unit="/WK" />
       </div>
 
       <div className="card p-4 mb-4">
-        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">VOLUME / 12 WEEKS</div>
+        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">{t('stats.volume12')}</div>
         <div style={{ width: '100%', height: 180 }}>
           <ResponsiveContainer>
             <BarChart data={weekData} margin={{ top: 5, right: 5, bottom: 5, left: 0 }}>
               <CartesianGrid strokeDasharray="2 4" stroke="#2a2a2a" vertical={false} />
               <XAxis dataKey="key" tick={{ fontSize: 9, fill: '#8a8a8a' }} axisLine={{ stroke: '#3a3a3a' }} tickLine={false} tickFormatter={v => v.split('-W')[1]} />
               <YAxis tick={{ fontSize: 9, fill: '#8a8a8a' }} axisLine={{ stroke: '#3a3a3a' }} tickLine={false} width={40} tickFormatter={fmtVol} />
-              <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: '#e8e8e8' }} formatter={(v: number) => [fmtVol(v), 'Volume']} />
+              <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: '#e8e8e8' }} formatter={(v: number) => [fmtVol(v), t('stats.volume')]} />
               <Bar dataKey="volume" fill="#c6f042" />
             </BarChart>
           </ResponsiveContainer>
@@ -81,7 +83,7 @@ export function StatsScreen() {
       </div>
 
       <div className="card p-4 mb-4">
-        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">FREQUENCY TREND — SÉANCES / SEMAINE</div>
+        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">{t('stats.freqTrend')}</div>
         <div style={{ width: '100%', height: 160 }}>
           <ResponsiveContainer>
             <LineChart data={freqData} margin={{ top: 10, right: 10, bottom: 5, left: 0 }}>
@@ -105,8 +107,8 @@ export function StatsScreen() {
               />
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={(v: number) => [`${v} séance${v > 1 ? 's' : ''}`, 'Semaine']}
-                labelFormatter={v => `Semaine ${v.split('-W')[1]}`}
+                formatter={(v: number) => [t('stats.sessionsCount', { n: v }), t('stats.week')]}
+                labelFormatter={v => t('stats.weekN', { n: String(v).split('-W')[1] })}
               />
               <Line
                 type="monotone"
@@ -123,7 +125,7 @@ export function StatsScreen() {
       </div>
 
       <div className="card p-4 mb-4">
-        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">GROUPS / LAST 30 DAYS</div>
+        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">{t('stats.groups30')}</div>
         <div style={{ width: '100%', height: Math.max(180, groupData.length * 26) }}>
           <ResponsiveContainer>
             <BarChart data={groupData} layout="vertical" margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
@@ -137,7 +139,7 @@ export function StatsScreen() {
         </div>
       </div>
 
-      <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">RECENT DISTRIBUTION</div>
+      <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">{t('stats.recent')}</div>
       <div className="flex gap-1 h-10 mb-8">
         {completed.slice(0, 30).reverse().map((s, i) => {
           const color = s.style === 'heavy' ? 'var(--accent)' : 'var(--info)'
@@ -146,7 +148,7 @@ export function StatsScreen() {
               key={i}
               className="flex-1"
               style={{ background: color, opacity: 0.3 + Math.min(1, (s.plannedVolume || 10) / 30) * 0.7 }}
-              title={s.type}
+              title={localizeSessionType(s.type)}
             />
           )
         })}

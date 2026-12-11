@@ -1,4 +1,5 @@
 import type { LoggedExercise } from '../data/constants'
+import { t } from '../i18n'
 
 export interface ProgressionResult {
   suggestedWeight: number | null
@@ -7,7 +8,7 @@ export interface ProgressionResult {
 
 export function computeProgression(lastLog: LoggedExercise | null, repsTarget: string, _sets: number): ProgressionResult {
   if (!lastLog) {
-    return { suggestedWeight: null, note: 'Première fois — choisis charge technique' }
+    return { suggestedWeight: null, note: t('prog.firstTime') }
   }
 
   const parts = repsTarget.split('-').map(Number)
@@ -21,8 +22,8 @@ export function computeProgression(lastLog: LoggedExercise | null, repsTarget: s
     return {
       suggestedWeight: null,
       note: allHitHigh && avgRpe <= 8
-        ? 'Haut du range atteint → version plus dure ou lest'
-        : 'Vise +1 rep (ou +5 s) par série',
+        ? t('prog.bwTopped')
+        : t('prog.bwMore'),
     }
   }
 
@@ -31,17 +32,17 @@ export function computeProgression(lastLog: LoggedExercise | null, repsTarget: s
   if (allHitHigh && avgRpe <= 8) {
     return {
       suggestedWeight: (lastLog.weight ?? 0) + weightIncrement,
-      note: `+${weightIncrement}kg (top du range atteint, RPE OK)`,
+      note: t('prog.weightUp', { inc: weightIncrement }),
     }
   }
   if (avgRpe > 8.5) {
     return {
       suggestedWeight: lastLog.weight,
-      note: 'Hold charge (RPE élevé dernière séance)',
+      note: t('prog.holdHighRpe'),
     }
   }
   return {
     suggestedWeight: lastLog.weight,
-    note: 'Hold charge, vise +1 rep cette séance',
+    note: t('prog.holdMoreReps'),
   }
 }

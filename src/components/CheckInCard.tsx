@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import type { CheckInAnswers, Energy } from '../algo/checkIn'
 import { TIME_OPTIONS } from '../algo/checkIn'
 import type { Location } from '../data/gear'
+import { useT } from '../i18n'
+import type { MessageKey } from '../i18n'
 
 interface Props {
   initial: CheckInAnswers
@@ -12,15 +14,15 @@ interface Props {
   onSkip: () => void
 }
 
-const LOCATIONS: { key: Location; label: string }[] = [
-  { key: 'gym', label: 'SALLE' },
-  { key: 'home', label: 'MAISON' },
+const LOCATIONS: { key: Location; label: MessageKey }[] = [
+  { key: 'gym', label: 'common.gym' },
+  { key: 'home', label: 'common.home' },
 ]
 
-const ENERGIES: { key: Energy; label: string; sub: string }[] = [
-  { key: 'low', label: 'BASSE', sub: 'RPE -1, volume -25%' },
-  { key: 'ok', label: 'OK', sub: 'Séance prévue' },
-  { key: 'high', label: 'À FOND', sub: 'Séance prévue' },
+const ENERGIES: { key: Energy; label: MessageKey; sub: MessageKey }[] = [
+  { key: 'low', label: 'checkin.energyLow', sub: 'checkin.energyLowSub' },
+  { key: 'ok', label: 'checkin.energyOk', sub: 'checkin.planned' },
+  { key: 'high', label: 'checkin.energyHigh', sub: 'checkin.planned' },
 ]
 
 function Choice({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
@@ -49,41 +51,43 @@ function Label({ n, children }: { n: number; children: ReactNode }) {
 }
 
 export function CheckInCard({ initial, pauseDays, onSubmit, onSkip }: Props) {
+  const t = useT()
   const [location, setLocation] = useState<Location>(initial.location)
   const [energy, setEnergy] = useState<Energy>(initial.energy)
   const [minutes, setMinutes] = useState<number | null>(initial.minutes)
-  const energySub = ENERGIES.find(e => e.key === energy)?.sub
+  const energySubKey = ENERGIES.find(e => e.key === energy)?.sub
+  const energySub = energySubKey ? t(energySubKey) : ''
 
   return (
     <div className="card-accent relative anim-fade-up">
       <div className="absolute top-0 right-0 w-16 h-1.5 bg-[var(--accent)]"></div>
       <div className="absolute top-0 right-16 w-8 h-1.5 stripes"></div>
       <div className="p-5">
-        <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">CHECK-IN</div>
-        <h2 className="font-display text-3xl mt-1 leading-none">Avant de commencer</h2>
+        <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">{t('checkin.title')}</div>
+        <h2 className="font-display text-3xl mt-1 leading-none">{t('checkin.heading')}</h2>
         {pauseDays != null && (
           <div className="font-mono text-[11px] text-[var(--warn)] mt-2">
-            → {pauseDays} jours depuis la dernière séance
+            → {t('checkin.pauseDays', { days: pauseDays })}
           </div>
         )}
 
         <div className="mt-5">
-          <Label n={1}>LIEU</Label>
+          <Label n={1}>{t('checkin.location')}</Label>
           <div className="grid grid-cols-2 gap-2">
             {LOCATIONS.map(o => (
               <Choice key={o.key} active={location === o.key} onClick={() => setLocation(o.key)}>
-                {location === o.key ? '■ ' : '□ '}{o.label}
+                {location === o.key ? '■ ' : '□ '}{t(o.label)}
               </Choice>
             ))}
           </div>
         </div>
 
         <div className="mt-4">
-          <Label n={2}>ÉNERGIE</Label>
+          <Label n={2}>{t('checkin.energy')}</Label>
           <div className="grid grid-cols-3 gap-2">
             {ENERGIES.map(o => (
               <Choice key={o.key} active={energy === o.key} onClick={() => setEnergy(o.key)}>
-                {o.label}
+                {t(o.label)}
               </Choice>
             ))}
           </div>
@@ -91,7 +95,7 @@ export function CheckInCard({ initial, pauseDays, onSubmit, onSkip }: Props) {
         </div>
 
         <div className="mt-4">
-          <Label n={3}>TEMPS DISPO</Label>
+          <Label n={3}>{t('checkin.time')}</Label>
           <div className="grid grid-cols-4 gap-2">
             {TIME_OPTIONS.map(m => (
               <Choice key={m ?? 'free'} active={minutes === m} onClick={() => setMinutes(m)}>
@@ -102,10 +106,10 @@ export function CheckInCard({ initial, pauseDays, onSubmit, onSkip }: Props) {
         </div>
 
         <button onClick={() => onSubmit({ location, energy, minutes })} className="btn btn-primary w-full mt-6 py-4">
-          → GÉNÉRER LA SÉANCE
+          {t('checkin.generate')}
         </button>
         <button onClick={onSkip} className="btn btn-ghost w-full mt-2 text-[10px]">
-          PASSER
+          {t('checkin.skip')}
         </button>
       </div>
     </div>

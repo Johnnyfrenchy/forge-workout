@@ -1,5 +1,6 @@
 import type { SoundSettings } from '../audio/cues'
 import type { Gear, Location } from './gear'
+import type { Lang } from '../i18n'
 import type { LastCheckIn, Energy } from '../algo/checkIn'
 
 export const STORAGE_KEY = 'forge_workout_v1'
@@ -132,6 +133,7 @@ export interface Settings {
   homeMaxDumbbellKg?: number // charge max d'un haltère à la maison (optionnel)
   createdAt: string
   excludedGroups?: string[]  // Bug modéré #3
+  language?: Lang            // absent → langue du navigateur
   lastCheckIn?: LastCheckIn  // dernière réponse au check-in avant séance
   sound?: Partial<SoundSettings> // bips repos / métronome (défauts : DEFAULT_SOUND)
 }

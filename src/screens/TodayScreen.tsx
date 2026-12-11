@@ -11,11 +11,15 @@ import { ConfirmModal } from '../components/ConfirmModal'
 import { ExercisePreviewCard } from '../components/ExercisePreviewCard'
 import { SwapPanel } from '../components/SwapPanel'
 import { MetaBlock } from '../components/MetaBlock'
+import { useT, useLang, dateLocale, localizeSessionType } from '../i18n'
+import type { MessageKey } from '../i18n'
 
-const ENERGY_LABEL: Record<Energy, string> = { low: 'ÉNERGIE BASSE', ok: 'ÉNERGIE OK', high: 'À FOND' }
+const ENERGY_LABEL: Record<Energy, MessageKey> = { low: 'checkin.sumLow', ok: 'checkin.sumOk', high: 'checkin.sumHigh' }
 
 export function TodayScreen() {
   const { sessions, settings, currentSession, startSession, setTab, discardCurrentSession, updateSettings } = useApp()
+  const t = useT()
+  const lang = useLang()
   const [useDeload, setUseDeload] = useState(false)
   const [deloadAvailable, setDeloadAvailable] = useState(false)
   const [forcedSplit, setForcedSplit] = useState<string | null>(null)
@@ -55,7 +59,7 @@ export function TodayScreen() {
       split: forcedSplit || undefined,
       checkIn,
     })
-  }, [sessions, settings, checkInDone, checkIn?.energy, checkIn?.minutes, useDeload, forcedSplit, forcedSessionKey, regenNonce])
+  }, [sessions, settings, checkInDone, checkIn?.energy, checkIn?.minutes, useDeload, forcedSplit, forcedSessionKey, regenNonce, lang])
 
   const resetProposal = () => {
     setUseDeload(false)
@@ -83,21 +87,21 @@ export function TodayScreen() {
     return (
       <div className="p-4 max-w-screen-md mx-auto">
         <div className="card p-5 anim-fade-up border-[var(--accent)]">
-          <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">SESSION ACTIVE</div>
-          <div className="font-display text-2xl mt-2">{currentSession.type}</div>
+          <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">{t('today.activeSession')}</div>
+          <div className="font-display text-2xl mt-2">{localizeSessionType(currentSession.type)}</div>
           <div className="font-mono text-xs text-[var(--ink-dim)] mt-1">
-            En cours — {currentSession.exercises?.filter(e => e.logged).length || 0}/{currentSession.exercises?.length || 0} exos loggés
+            {t('today.inProgress', { done: currentSession.exercises?.filter(e => e.logged).length || 0, total: currentSession.exercises?.length || 0 })}
           </div>
-          <button onClick={() => setTab('active')} className="btn btn-primary w-full mt-4">→ REPRENDRE LA SÉANCE</button>
+          <button onClick={() => setTab('active')} className="btn btn-primary w-full mt-4">{t('today.resume')}</button>
           <button onClick={() => setShowAbandonModal(true)} className="btn btn-ghost w-full mt-2 text-[10px] btn-danger">
-            ✕ ABANDONNER LA SÉANCE
+            {t('today.abandon')}
           </button>
         </div>
         {showAbandonModal && (
           <ConfirmModal
-            title="Abandonner la séance ?"
-            body="Rien ne sera enregistré dans l'historique."
-            confirmLabel="ABANDONNER"
+            title={t('today.abandonTitle')}
+            body={t('today.abandonBody')}
+            confirmLabel={t('today.abandonConfirm')}
             onConfirm={async () => { setShowAbandonModal(false); await discardCurrentSession() }}
             onCancel={() => setShowAbandonModal(false)}
           />
@@ -126,8 +130,8 @@ export function TodayScreen() {
     return (
       <div className="p-4 max-w-screen-md mx-auto">
         <div className="card p-6 anim-fade-up">
-          <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest">REPOS</div>
-          <div className="font-display text-3xl mt-2 leading-tight">Récupération</div>
+          <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest">{t('today.rest')}</div>
+          <div className="font-display text-3xl mt-2 leading-tight">{t('today.restTitle')}</div>
           <div className="text-sm text-[var(--ink-dim)] mt-3">{proposedSession.note}</div>
         </div>
       </div>
@@ -152,8 +156,8 @@ export function TodayScreen() {
   return (
     <div className="p-4 max-w-screen-md mx-auto pb-with-action">
       <div className="flex items-center justify-between mb-4 font-mono text-[10px] text-[var(--ink-dim)] tracking-widest">
-        <div>PROTOCOL / {proposedSession.split.toUpperCase()}</div>
-        <div>{new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase()}</div>
+        <div>{t('today.protocol', { split: proposedSession.split.toUpperCase() })}</div>
+        <div>{new Date().toLocaleDateString(dateLocale(lang), { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase()}</div>
       </div>
 
       <div className="mb-4">
@@ -162,16 +166,16 @@ export function TodayScreen() {
           className="w-full flex items-center justify-between p-2 border border-[var(--line)] font-mono text-[10px] tracking-widest"
         >
           <span>
-            <span className="text-[var(--accent)]">■ {settings?.location === 'home' ? 'MAISON' : 'SALLE'}</span>
+            <span className="text-[var(--accent)]">■ {t(settings?.location === 'home' ? 'common.home' : 'common.gym')}</span>
             <span className="text-[var(--ink-dim)]">
-              {checkIn ? ` · ${ENERGY_LABEL[checkIn.energy]} · ${checkIn.minutes === null ? 'SANS LIMITE' : `${checkIn.minutes} MIN`}` : ' · CHECK-IN PASSÉ'}
+              {checkIn ? ` · ${t(ENERGY_LABEL[checkIn.energy])} · ${checkIn.minutes === null ? t('checkin.noLimit') : `${checkIn.minutes} MIN`}` : ` · ${t('checkin.skipped')}`}
             </span>
           </span>
-          <span className="text-[var(--ink-dim)]">MODIFIER →</span>
+          <span className="text-[var(--ink-dim)]">{t('checkin.edit')}</span>
         </button>
         {settings?.location === 'home' && (settings.homeGear || []).length === 0 && (
           <button onClick={() => setTab('settings')} className="w-full mt-2 font-mono text-[10px] text-[var(--warn)] text-left">
-            ⚠ Aucun matériel coché → poids du corps uniquement. Configurer →
+            {t('today.noGear')}
           </button>
         )}
       </div>
@@ -182,23 +186,23 @@ export function TodayScreen() {
         <div className="p-5">
           <div className="flex items-start justify-between">
             <div>
-              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">SESSION #{sessions.filter(s => s.completed).length + 1}</div>
+              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">{t('today.sessionNum', { n: sessions.filter(s => s.completed).length + 1 })}</div>
               <h2 className="font-display text-4xl mt-1 leading-none">{proposedSession.type}</h2>
             </div>
             <div className="text-right">
               <div className="font-display text-3xl">{proposedSession.exercises.length}</div>
-              <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest">EXOS</div>
+              <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest">{t('today.exos')}</div>
             </div>
           </div>
 
           <div className="mt-5 grid grid-cols-3 gap-3">
-            <MetaBlock label="VOLUME" value={proposedSession.plannedVolume || 0} unit="SETS" />
-            <MetaBlock label="STYLE" value={proposedSession.style === 'heavy' ? 'LOURD' : 'HYPER'} />
-            <MetaBlock label="DURÉE~" value={estimateDuration(proposedSession)} unit="MIN" />
+            <MetaBlock label={t('today.volume')} value={proposedSession.plannedVolume || 0} unit={t('today.sets')} />
+            <MetaBlock label={t('today.style')} value={t(proposedSession.style === 'heavy' ? 'today.styleHeavy' : 'today.styleHyper')} />
+            <MetaBlock label={t('today.duration')} value={estimateDuration(proposedSession)} unit={t('today.min')} />
           </div>
 
           <div className="mt-5 pt-4 border-t border-[var(--line)]">
-            <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">GROUPES CIBLÉS</div>
+            <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">{t('today.groups')}</div>
             <div className="flex flex-wrap gap-2">
               {proposedSession.muscleGroups.map(g => (
                 <span key={g} className="font-mono text-[11px] px-2 py-1 bg-[var(--bg-3)] border border-[var(--line-bright)]">
@@ -210,8 +214,8 @@ export function TodayScreen() {
 
           <div className="mt-4 font-mono text-[11px] text-[var(--ink-dim)]">
             {lastSession
-              ? `→ Dernier entraînement : il y a ${Math.round(hoursSinceLast!)}h (${lastSession.type})`
-              : '→ Première séance'}
+              ? t('today.lastTraining', { hours: Math.round(hoursSinceLast!), type: localizeSessionType(lastSession.type) })
+              : t('today.firstSession')}
           </div>
         </div>
       </div>
@@ -221,10 +225,10 @@ export function TodayScreen() {
         <div className="mt-3 card p-3 border-[var(--warn)]">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="font-mono text-[10px] text-[var(--warn)] tracking-widest">DÉJÀ ENTRAÎNÉ AUJOURD'HUI</div>
-              <div className="text-xs text-[var(--ink-dim)] mt-1">Tu as déjà complété une séance ce jour. Une 2ème peut nuire à la récupération.</div>
+              <div className="font-mono text-[10px] text-[var(--warn)] tracking-widest">{t('today.doubleTitle')}</div>
+              <div className="text-xs text-[var(--ink-dim)] mt-1">{t('today.doubleBody')}</div>
             </div>
-            <button onClick={() => setDismissDoubleSession(true)} className="btn btn-ghost text-[10px] shrink-0">OK</button>
+            <button onClick={() => setDismissDoubleSession(true)} className="btn btn-ghost text-[10px] shrink-0">{t('common.ok')}</button>
           </div>
         </div>
       )}
@@ -232,8 +236,8 @@ export function TodayScreen() {
       {/* Bug #5 — Split transition */}
       {splitChanged && (
         <div className="mt-3 card p-3 border-[var(--info)]">
-          <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">CHANGEMENT DE SPLIT</div>
-          <div className="text-xs text-[var(--ink-dim)] mt-1">{lastSplit} → {proposedSession.split} — ta fréquence a changé, le protocole s'adapte.</div>
+          <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">{t('today.splitChange')}</div>
+          <div className="text-xs text-[var(--ink-dim)] mt-1">{t('today.splitChangeBody', { from: lastSplit, to: proposedSession.split })}</div>
         </div>
       )}
 
@@ -242,17 +246,17 @@ export function TodayScreen() {
         <div className="mt-3 card p-3 border-[var(--info)]">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">MÉSOCYCLE {mesocycle.weeks} SEMAINES</div>
-              <div className="text-xs text-[var(--ink-dim)] mt-1">{mesocycle.weeks} semaines sur {mesocycle.split}. Envisage une semaine de variation ou un deload actif.</div>
+              <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">{t('today.mesoTitle', { weeks: mesocycle.weeks })}</div>
+              <div className="text-xs text-[var(--ink-dim)] mt-1">{t('today.mesoBody', { weeks: mesocycle.weeks, split: mesocycle.split })}</div>
             </div>
-            <button onClick={() => setDismissMesocycle(true)} className="btn btn-ghost text-[10px] shrink-0">OK</button>
+            <button onClick={() => setDismissMesocycle(true)} className="btn btn-ghost text-[10px] shrink-0">{t('common.ok')}</button>
           </div>
         </div>
       )}
 
       {proposedSession.note && (
         <div className="mt-3 card p-3 border-[var(--warn)]">
-          <div className="font-mono text-[10px] text-[var(--warn)] tracking-widest mb-1">REPRISE PROGRESSIVE</div>
+          <div className="font-mono text-[10px] text-[var(--warn)] tracking-widest mb-1">{t('today.rampTitle')}</div>
           <div className="text-xs text-[var(--ink-dim)]">{proposedSession.note}</div>
         </div>
       )}
@@ -261,22 +265,22 @@ export function TodayScreen() {
         <div className="mt-3 card p-3 border-[var(--warn)]">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="font-mono text-[10px] text-[var(--warn)] tracking-widest">DELOAD RECOMMANDÉE</div>
-              <div className="text-xs text-[var(--ink-dim)] mt-1">3 semaines consécutives RPE élevé. -40% volume, -20% poids.</div>
+              <div className="font-mono text-[10px] text-[var(--warn)] tracking-widest">{t('today.deloadTitle')}</div>
+              <div className="text-xs text-[var(--ink-dim)] mt-1">{t('today.deloadBody')}</div>
             </div>
-            <button onClick={() => setUseDeload(true)} className="btn btn-ghost text-[10px]">ACCEPT</button>
+            <button onClick={() => setUseDeload(true)} className="btn btn-ghost text-[10px]">{t('today.deloadAccept')}</button>
           </div>
         </div>
       )}
       {useDeload && (
         <div className="mt-3 card p-3 border-[var(--info)]">
-          <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">🔄 DELOAD ACTIVE</div>
-          <div className="text-xs text-[var(--ink-dim)] mt-1">Volume -40%, poids -20%. <button onClick={() => setUseDeload(false)} className="underline">Annuler</button></div>
+          <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">{t('today.deloadActive')}</div>
+          <div className="text-xs text-[var(--ink-dim)] mt-1">{t('today.deloadActiveBody')} <button onClick={() => setUseDeload(false)} className="underline">{t('today.deloadCancel')}</button></div>
         </div>
       )}
 
       <div className="mt-5">
-        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">SEQUENCE / {proposedSession.exercises.length} EXOS</div>
+        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">{t('today.sequence', { n: proposedSession.exercises.length })}</div>
         <div className="space-y-2">
           {proposedSession.exercises.map((ex, i) => (
             <ExercisePreviewCard key={ex.id + i} ex={ex} idx={i} />
@@ -298,7 +302,7 @@ export function TodayScreen() {
       >
         <div className="max-w-screen-md mx-auto px-4 py-3">
           <button onClick={() => startSession(proposedSession)} className="btn btn-primary w-full text-base py-4">
-            → DÉMARRER LA SÉANCE
+            {t('today.start')}
           </button>
         </div>
       </div>

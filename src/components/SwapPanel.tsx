@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SPLITS } from '../data/constants'
 import { SESSION_TYPES } from '../data/sessionTypes'
+import { useT } from '../i18n'
 
 interface Props {
   currentSplit: string
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function SwapPanel({ currentSplit, currentKey, onForceSplit, onForceSession, onReset }: Props) {
+  const t = useT()
   const [open, setOpen] = useState(false)
 
   const availableSessions = Object.entries(SESSION_TYPES)
@@ -19,7 +21,7 @@ export function SwapPanel({ currentSplit, currentKey, onForceSplit, onForceSessi
   return (
     <div className="mt-3">
       <button onClick={() => setOpen(!open)} className="btn btn-ghost w-full text-[11px]">
-        {open ? '▲ FERMER' : '▼ CHANGER / RÉGÉNÉRER'}
+        {t(open ? 'swap.close' : 'swap.open')}
       </button>
 
       {open && (
@@ -27,7 +29,7 @@ export function SwapPanel({ currentSplit, currentKey, onForceSplit, onForceSessi
           {availableSessions.length > 0 && (
             <>
               <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">
-                AUTRE SÉANCE / {currentSplit.toUpperCase()}
+                {t('swap.otherSession', { split: currentSplit.toUpperCase() })}
               </div>
               <div className="grid grid-cols-2 gap-2 mb-4">
                 {availableSessions.map(([k, v]) => (
@@ -44,7 +46,7 @@ export function SwapPanel({ currentSplit, currentKey, onForceSplit, onForceSessi
             </>
           )}
 
-          <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">FORCER UN AUTRE SPLIT</div>
+          <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">{t('swap.forceSplit')}</div>
           <div className="grid grid-cols-3 gap-2 mb-4">
             {[SPLITS.UPPER_LOWER, SPLITS.PPL, SPLITS.FULL_BODY]
               .filter(s => s !== currentSplit)
@@ -60,10 +62,10 @@ export function SwapPanel({ currentSplit, currentKey, onForceSplit, onForceSessi
           </div>
 
           <button onClick={() => { onReset(); setOpen(false) }} className="btn btn-ghost w-full text-[10px] btn-danger">
-            ↻ RESET COMPLET
+            {t('swap.reset')}
           </button>
           <div className="font-mono text-[9px] text-[var(--ink-dim)] mt-2 text-center">
-            Reset = efface tous les overrides locaux et re-propose depuis l'algo
+            {t('swap.resetHint')}
           </div>
         </div>
       )}

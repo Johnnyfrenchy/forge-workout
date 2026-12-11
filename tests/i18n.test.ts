@@ -1,0 +1,134 @@
+import { describe, it, expect, afterEach } from 'vitest'
+import { fr } from '../src/i18n/fr'
+import { en } from '../src/i18n/en'
+import { t, translate, setLang, getLang, detectLang, dateLocale, localizeSessionType } from '../src/i18n'
+import { computeProgression } from '../src/algo/progression'
+import { buildSessionFromType, buildNextSession } from '../src/algo/sessionBuilder'
+import { applyRecoveryAdjustment } from '../src/algo/recovery'
+import { SPLITS } from '../src/data/constants'
+import { DEFAULT_SETTINGS } from './helpers'
+
+afterEach(() => setLang('fr'))
+
+describe('dictionnaires', () => {
+  it('FR et EN ont exactement les mêmes clés', () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(fr).sort())
+  })
+
+  it('les valeurs ont le même type (texte ou fonction) et ne sont jamais vides', () => {
+    for (const k of Object.keys(fr) as (keyof typeof fr)[]) {
+      expect(typeof en[k], k).toBe(typeof fr[k])
+      if (typeof fr[k] === 'string') {
+        expect((fr[k] as string).length, k).toBeGreaterThan(0)
+        expect((en[k] as string).length, k).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('libellés de phase de rampe définis pour les 4 phases', () => {
+    for (const lang of ['fr', 'en'] as const) {
+      for (let phase = 0; phase < 4; phase++) {
+        expect(translate(lang, 'ramp.phaseLabel', { phase })).not.toBe('')
+      }
+    }
+  })
+})
+
+describe('détection de la langue', () => {
+  it('français si le navigateur est en français', () => {
+    expect(detectLang(['fr-FR', 'en-US'])).toBe('fr')
+    expect(detectLang(['fr-CA'])).toBe('fr')
+  })
+  it('anglais si le navigateur est en anglais', () => {
+    expect(detectLang(['en-US', 'fr-FR'])).toBe('en')
+  })
+  it('ignore les langues non gérées et prend la première FR/EN', () => {
+    expect(detectLang(['de-DE', 'fr-FR'])).toBe('fr')
+  })
+  it('anglais si aucune langue gérée, français sans info', () => {
+    expect(detectLang(['de-DE', 'es'])).toBe('en')
+    expect(detectLang([])).toBe('fr')
+  })
+})
+
+describe('t()', () => {
+  it('suit la langue courante', () => {
+    expect(getLang()).toBe('fr')
+    expect(t('today.start')).toBe('→ DÉMARRER LA SÉANCE')
+    setLang('en')
+    expect(t('today.start')).toBe('→ START SESSION')
+  })
+  it('interpole les paramètres', () => {
+    expect(t('prog.weightUp', { inc: 2.5 })).toBe('+2.5kg (top du range atteint, RPE OK)')
+    setLang('en')
+    expect(t('stats.sessionsCount', { n: 1 })).toBe('1 session')
+    expect(t('stats.sessionsCount', { n: 3 })).toBe('3 sessions')
+  })
+  it('locale de date', () => {
+    expect(dateLocale('fr')).toBe('fr-FR')
+    expect(dateLocale('en')).toBe('en-GB')
+  })
+})
+
+describe('notes de l\'algo traduites', () => {
+  it('progression', () => {
+    setLang('en')
+    expect(computeProgression(null, '8-12', 3).note).toBe('First time — pick a technical weight')
+    const log = { id: 'x', name: 'X', group: 'Chest', weight: 80, reps: [12, 12, 12], rpe: 7, notes: '' }
+    expect(computeProgression(log, '8-12', 3).note).toMatch(/^\+2\.5kg \(top of range reached/)
+  })
+
+  it('rampe onboarding : en-tête et sets', () => {
+    setLang('en')
+    const s = buildSessionFromType('FULL_A', [], 'good', false, SPLITS.FULL_BODY)
+    const notes = s.exercises.map(e => e.progressionNote ?? '')
+    expect(notes.every(n => n.startsWith('↗ Session 1/12 · Phase 1/4 — lighter volume'))).toBe(true)
+    expect(notes.some(n => /2 sets instead of 4/.test(n))).toBe(true)
+    expect(notes.join(' ')).not.toMatch(/[éèà]|au lieu de|Séance/)
+  })
+
+  it('reprise après pause', () => {
+    setLang('en')
+    const s = buildSessionFromType('FULL_A', [], 'good', false, SPLITS.FULL_BODY)
+    const out = applyRecoveryAdjustment(s.exercises, 'good', 25)
+    expect(out[0].progressionNote).toBe('⚠ Back after 25d — weight -40%')
+  })
+
+  it('séance maison : suffixe traduit', () => {
+    setLang('en')
+    const s = buildNextSession([], { ...DEFAULT_SETTINGS, location: 'home', homeGear: ['dumbbell'] })
+    expect(s.type.endsWith(' · Home')).toBe(true)
+  })
+})
+
+describe('localizeSessionType', () => {
+  it('traduit les séances enregistrées dans l\'autre langue', () => {
+    setLang('en')
+    expect(localizeSessionType('Upper Heavy · Maison')).toBe('Upper Heavy · Home')
+    expect(localizeSessionType('Reprise Full Body · Maison')).toBe('Comeback Full Body · Home')
+    setLang('fr')
+    expect(localizeSessionType('Push Hyper · Home')).toBe('Push Hyper · Maison')
+    expect(localizeSessionType('Legs Power')).toBe('Legs Power')
+  })
+})
+
+describe('textes des PR check-in / sons / maison', () => {
+  it('notes du check-in traduites', async () => {
+    const { applyCheckIn } = await import('../src/algo/checkIn')
+    const { buildExercises } = await import('../src/algo/exerciseSelector')
+    setLang('en')
+    const out = applyCheckIn(buildExercises('upper', 'heavy', []), { energy: 'low', minutes: 20 })
+    const notes = out.map(e => e.progressionNote ?? '').join(' ')
+    expect(notes).toContain('🔋 Low energy')
+    expect(notes).toMatch(/⏱ 20 min format · \d+ sets instead of \d+/)
+    expect(notes).not.toMatch(/au lieu de|Énergie/)
+  })
+
+  it('consignes d\'exos maison traduites, repli sur le texte de la bibliothèque', async () => {
+    const { exerciseCue } = await import('../src/i18n')
+    expect(exerciseCue('h_archer', 'Reps par côté')).toBe('Reps par côté')
+    setLang('en')
+    expect(exerciseCue('h_archer', 'Reps par côté')).toBe('Reps per side')
+    expect(exerciseCue('inconnu', 'texte')).toBe('texte')
+  })
+})

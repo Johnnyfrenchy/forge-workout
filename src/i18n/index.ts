@@ -1,0 +1,96 @@
+import { useSyncExternalStore } from 'react'
+import { fr } from './fr'
+import { en } from './en'
+
+// ── Module i18n maison, sans dépendance ─────────────────────────────────────
+// - fr.ts est la référence : en.ts doit avoir exactement les mêmes clés et
+//   les mêmes paramètres (vérifié par le type Messages).
+// - La langue courante est un état global (lu aussi par l'algo, qui produit
+//   les notes de progression) ; les composants s'y abonnent via useT().
+
+export type Lang = 'fr' | 'en'
+export const LANGS: readonly Lang[] = ['fr', 'en']
+
+type Widen<T> = T extends (p: infer P) => string ? (p: P) => string : string
+export type Messages = { [K in keyof typeof fr]: Widen<(typeof fr)[K]> }
+export type MessageKey = keyof Messages
+type Args<K extends MessageKey> = Messages[K] extends (p: infer P) => string ? [params: P] : []
+
+const DICTS: Record<Lang, Messages> = { fr, en }
+
+/** Langue du navigateur : français si la 1re langue FR/EN trouvée est le français, sinon anglais. */
+export function detectLang(languages?: readonly string[]): Lang {
+  const list = languages ?? (typeof navigator !== 'undefined'
+    ? (navigator.languages?.length ? navigator.languages : [navigator.language])
+    : [])
+  for (const l of list) {
+    const code = (l || '').toLowerCase().slice(0, 2)
+    if (code === 'fr' || code === 'en') return code
+  }
+  return list.length ? 'en' : 'fr'
+}
+
+let current: Lang = 'fr'
+const listeners = new Set<() => void>()
+
+export function getLang(): Lang {
+  return current
+}
+
+export function setLang(lang: Lang): void {
+  if (lang === current) return
+  current = lang
+  if (typeof document !== 'undefined') document.documentElement.lang = lang
+  listeners.forEach(l => l())
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+/** Traduit une clé dans la langue courante (ou `lang` si fourni). */
+export function t<K extends MessageKey>(key: K, ...args: Args<K>): string {
+  return translate(current, key, ...args)
+}
+
+export function translate<K extends MessageKey>(lang: Lang, key: K, ...args: Args<K>): string {
+  const msg = DICTS[lang][key] as string | ((p: unknown) => string)
+  return typeof msg === 'function' ? msg((args as unknown[])[0]) : msg
+}
+
+/** Locale BCP 47 pour les dates. */
+export function dateLocale(lang: Lang = current): string {
+  return lang === 'fr' ? 'fr-FR' : 'en-GB'
+}
+
+/** Langue courante, réactive (re-render au changement). */
+export function useLang(): Lang {
+  return useSyncExternalStore(subscribe, getLang, getLang)
+}
+
+/** `t` réactif : le composant se re-rend quand la langue change. */
+export function useT(): typeof t {
+  useLang()
+  return t
+}
+
+/**
+ * Titre de séance affiché dans la langue courante. Les séances déjà enregistrées
+ * gardent le libellé de leur langue d'origine (« · Maison », « Reprise Full Body »).
+ */
+export function localizeSessionType(type: string): string {
+  let out = type
+  for (const l of LANGS) {
+    out = out.replace(DICTS[l]['session.comeback'], t('session.comeback'))
+    const suffix = DICTS[l]['session.homeSuffix']
+    if (out.endsWith(suffix)) out = out.slice(0, -suffix.length) + t('session.homeSuffix')
+  }
+  return out
+}
+
+/** Consigne d'exo traduite (clé `cue.<id>`), sinon le texte de la bibliothèque. */
+export function exerciseCue(id: string, fallback?: string): string {
+  const key = `cue.${id}`
+  return key in DICTS[current] ? (DICTS[current] as Record<string, unknown>)[key] as string : fallback ?? ''
+}
