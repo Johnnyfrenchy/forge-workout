@@ -10,13 +10,18 @@ describe('animations exos', () => {
     expect(patternFor('inconnu')).toBeNull()
   })
 
+  it('tous les exos de la bibliothèque (salle + maison + core) ont une animation', () => {
+    const missing = ALL_EXERCISES.filter(e => !patternFor(e.id)).map(e => e.id)
+    expect(missing).toEqual([])
+  })
+
   it("l'ancre reste fixe pendant tout le cycle", () => {
     for (const p of Object.values(PATTERNS)) {
       const total = cycleMs(p.down, p.up)
       for (let t = 0; t < total; t += total / 13) {
         const pose = poseAt(p.from, p.to, p.down, p.up, t)
         const j = solve(pose)
-        const pt = pose.anchor === 'hip' ? j.hip : pose.anchor === 'ankle' ? j.ankle : j.hand
+        const pt = { hip: j.hip, ankle: j.ankle, hand: j.hand, knee: j.knee, shoulder: j.shoulder, toe: j.toe }[pose.anchor]
         expect(pt.x).toBeCloseTo(p.from.x, 5)
         expect(pt.y).toBeCloseTo(p.from.y, 5)
       }
