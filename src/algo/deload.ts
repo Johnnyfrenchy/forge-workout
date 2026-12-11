@@ -1,19 +1,39 @@
 import type { Session, Settings } from '../data/constants'
 
-function getWeekNumber(d: Date): number {
+function isoWeek(d: Date): { year: number; week: number } {
   const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
   const dayNum = date.getUTCDay() || 7
   date.setUTCDate(date.getUTCDate() + 4 - dayNum)
   const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1))
-  return Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)
+  const week = Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)
+  return { year: date.getUTCFullYear(), week }
+}
+
+function getWeekNumber(d: Date): number {
+  return isoWeek(d).week
+}
+
+/**
+ * Clé de semaine ISO triable : "2026-W05".
+ * Année ISO (pas l'année civile) : le 1er janvier 2027 tombe en 2026-W53.
+ */
+export function isoWeekKey(d: Date): string {
+  const { year, week } = isoWeek(d)
+  return `${year}-W${String(week).padStart(2, '0')}`
+}
+
+/** Index absolu de la semaine (lundi local) — deux semaines consécutives diffèrent de 1. */
+export function weekIndex(d: Date): number {
+  const monday = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7))
+  return Math.round(monday.getTime() / (7 * 86400000))
 }
 
 export function groupSessionsByWeek(sessions: Session[]): Record<string, Session[]> {
   const map: Record<string, Session[]> = {}
   for (const s of sessions) {
     if (!s.completed) continue
-    const d = new Date(s.date)
-    const key = `${d.getFullYear()}-W${getWeekNumber(d)}`
+    const key = isoWeekKey(new Date(s.date))
     ;(map[key] = map[key] || []).push(s)
   }
   return map
@@ -40,8 +60,15 @@ function weekScore(weekSessions: Session[]): number {
 
 export function shouldProposeDeload(sessions: Session[], settings: Settings): boolean {
   if (!settings.adaptiveDeload) return false
-  const byWeek = groupSessionsByWeek(sessions)
-  const weeks = Object.values(byWeek).slice(-4)
+  // Uniquement les 3 dernières semaines calendaires (semaine en cours incluse) :
+  // une vieille période chargée ne doit pas déclencher de deload après une pause.
+  const currentWeek = weekIndex(new Date())
+  const recent = sessions.filter(s => currentWeek - weekIndex(new Date(s.date)) <= 2)
+  const byWeek = groupSessionsByWeek(recent)
+  // Tri chronologique explicite : l'ordre d'insertion dépend du stockage (récent en premier)
+  const weeks = Object.entries(byWeek)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([, w]) => w)
   if (weeks.length < 3) return false
 
   const lastThree = weeks.slice(-3)

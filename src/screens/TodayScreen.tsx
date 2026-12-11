@@ -34,7 +34,7 @@ export function TodayScreen() {
     if (!settings) return null
 
     if (forcedSessionKey) {
-      return buildSessionFromType(forcedSessionKey, sessions, recovery || 'good', useDeload, forcedSplit || '', settings.machineOnly)
+      return buildSessionFromType(forcedSessionKey, sessions, recovery || 'good', useDeload, forcedSplit || '', settings.machineOnly, settings.excludedGroups || [])
     }
 
     return buildNextSession(sessions, settings, {
@@ -137,8 +137,9 @@ export function TodayScreen() {
   const hoursSinceLast = lastSession ? ((Date.now() - new Date(lastSession.date).getTime()) / (60 * 60 * 1000)) : null
 
   // Bug modéré #4 — Double session même jour
-  const today = new Date().toISOString().slice(0, 10)
-  const trainedToday = sessions.some(s => s.completed && s.date.slice(0, 10) === today)
+  // Jour local (pas UTC) : à 0h30 à Paris, la séance de la veille n'est pas « aujourd'hui »
+  const today = new Date().toDateString()
+  const trainedToday = sessions.some(s => s.completed && new Date(s.date).toDateString() === today)
 
   // Bug modéré #5 — Split transition
   const lastSplit = lastSession?.split ?? null

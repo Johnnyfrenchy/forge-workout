@@ -16,6 +16,16 @@ export function computeProgression(lastLog: LoggedExercise | null, repsTarget: s
   const allHitHigh = reps.length > 0 && reps.every(r => r >= high)
   const avgRpe = lastLog.rpe ?? 7
 
+  // Poids du corps / temps (gainage) : pas de charge loggée → on progresse en reps ou en secondes
+  if (lastLog.weight == null || lastLog.weight === 0) {
+    return {
+      suggestedWeight: null,
+      note: allHitHigh && avgRpe <= 8
+        ? 'Haut du range atteint → version plus dure ou lest'
+        : 'Vise +1 rep (ou +5 s) par série',
+    }
+  }
+
   const weightIncrement = (lastLog.weight ?? 0) >= 60 ? 2.5 : 1.25
 
   if (allHitHigh && avgRpe <= 8) {
