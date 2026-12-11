@@ -3,16 +3,8 @@ import { ALL_EXERCISES as EXERCISES } from '../data/library'
 import { isAvailable } from '../data/gear'
 import { useApp } from '../hooks/useApp'
 import type { ExerciseEntry, Exercise } from '../data/constants'
+import { useT } from '../i18n'
 
-const EQUIP_LABEL: Record<string, string> = {
-  barbell:    'BARRE',
-  dumbbell:   'DB',
-  machine:    'MACHINE',
-  cable:      'CABLE',
-  bodyweight: 'CORPS',
-  kettlebell: 'KB',
-  band:       'ÉLAST.',
-}
 
 interface Props {
   currentExercise: ExerciseEntry | null
@@ -22,6 +14,7 @@ interface Props {
 
 export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props) {
   const { settings } = useApp()
+  const t = useT()
   const home = settings?.location === 'home'
   const machineOnly = !home && (settings?.machineOnly ?? false)
   const ctx = { location: settings?.location, homeGear: settings?.homeGear }
@@ -78,28 +71,28 @@ export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props
         <div className="p-4 border-b border-[var(--line)]">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">REMPLACER</div>
+              <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">{t('replace.title')}</div>
               {home && (
                 <div className="font-mono text-[9px] px-1.5 py-0.5 border border-[var(--accent)] text-[var(--accent)]">
-                  MAISON
+                  {t('common.home')}
                 </div>
               )}
               {machineOnly && (
                 <div className="font-mono text-[9px] px-1.5 py-0.5 border border-[var(--accent)] text-[var(--accent)]">
-                  MACHINE & DB
+                  {t('replace.machineDb')}
                 </div>
               )}
             </div>
             <button onClick={onCancel} className="font-mono text-xs text-[var(--ink-dim)]">✕</button>
           </div>
           <div className="font-display text-lg leading-tight">{currentExercise?.name}</div>
-          <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-1">→ par :</div>
+          <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-1">{t('replace.by')}</div>
 
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Chercher un exo..."
+            placeholder={t('replace.search')}
             className="w-full mt-3 px-3 py-2 text-sm"
           />
 
@@ -110,7 +103,7 @@ export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props
                 onClick={() => setFilterGroup(g)}
                 className={`font-mono text-[10px] px-2 py-1 whitespace-nowrap border ${filterGroup === g ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-[var(--line)] text-[var(--ink-dim)]'}`}
               >
-                {g === 'all' ? 'TOUS' : g.toUpperCase()}
+                {g === 'all' ? t('replace.all') : g.toUpperCase()}
               </button>
             ))}
           </div>
@@ -118,7 +111,7 @@ export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props
 
         <div className="flex-1 overflow-y-auto p-3">
           {filtered.length === 0 && (
-            <div className="text-center py-8 font-mono text-xs text-[var(--ink-dim)]">Aucun exo trouvé</div>
+            <div className="text-center py-8 font-mono text-xs text-[var(--ink-dim)]">{t('replace.empty')}</div>
           )}
           <div className="space-y-1">
             {filtered.map(ex => {
@@ -145,7 +138,7 @@ export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props
                             ? 'border-[var(--ink-low)] text-[var(--ink-low)]'
                             : 'border-[var(--accent)] text-[var(--accent)]'
                         }`}>
-                          {EQUIP_LABEL[ex.equipment]}
+                          {t(`equip.${ex.equipment}` as const)}
                         </span>
                         <span className="font-mono text-[10px] text-[var(--ink-dim)]">
                           {ex.group.toUpperCase()} · {ex.tier.toUpperCase()}
@@ -153,7 +146,7 @@ export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props
                       </div>
                     </div>
                     {suggested ? (
-                      <div className="font-mono text-[9px] text-[var(--accent)] whitespace-nowrap">★ REC.</div>
+                      <div className="font-mono text-[9px] text-[var(--accent)] whitespace-nowrap">{t('replace.rec')}</div>
                     ) : (
                       <div className="font-mono text-[10px] text-[var(--ink-dim)]">→</div>
                     )}

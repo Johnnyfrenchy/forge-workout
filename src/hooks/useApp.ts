@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, createContext, useContext } from 'react'
 import { store } from '../storage/store'
 import type { Session, Settings } from '../data/constants'
+import { setLang, detectLang } from '../i18n'
 
 export interface AppContextValue {
   bootState: 'loading' | 'needsOnboarding' | 'ready'
@@ -43,6 +44,7 @@ export function useAppState() {
       if (!data.settings) {
         setBootState('needsOnboarding')
       } else {
+        setLang(data.settings.language ?? detectLang())
         setSettings(data.settings)
         setBootState('ready')
       }
@@ -50,6 +52,7 @@ export function useAppState() {
   }, [])
 
   const completeOnboarding = useCallback(async (newSettings: Settings) => {
+    if (newSettings.language) setLang(newSettings.language)
     await store.saveSettings(newSettings)
     setSettings(newSettings)
     setBootState('ready')
@@ -57,6 +60,7 @@ export function useAppState() {
 
   const updateSettings = useCallback(async (patch: Partial<Settings>) => {
     const next = { ...settings!, ...patch }
+    if (patch.language) setLang(patch.language)
     setSettings(next)
     await store.saveSettings(next)
   }, [settings])

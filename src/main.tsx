@@ -2,6 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/global.css'
 import App from './App'
+import { setLang, detectLang } from './i18n'
+
+// Langue du navigateur jusqu'au chargement des réglages (qui peuvent la fixer)
+setLang(detectLang())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

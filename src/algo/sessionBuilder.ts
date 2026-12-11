@@ -8,12 +8,13 @@ import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
 import type { EquipmentContext } from '../data/gear'
 import { availableExercises } from '../data/library'
+import { t } from '../i18n'
 
 export function equipmentContext(settings: Settings): EquipmentContext {
   return { location: settings.location ?? 'gym', homeGear: settings.homeGear ?? [], machineOnly: settings.machineOnly, maxDumbbellKg: settings.homeMaxDumbbellKg }
 }
 
-const HOME_SUFFIX = ' · Maison'
+const homeSuffix = (home: boolean) => (home ? t('session.homeSuffix') : '')
 
 export interface SessionOverrides {
   split?: string
@@ -36,7 +37,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     return {
       id: `${new Date().toISOString().slice(0, 10)}_reprise_${Date.now()}`,
       date: new Date().toISOString(),
-      type: 'Reprise Full Body' + (home ? HOME_SUFFIX : ''),
+      type: t('session.comeback') + homeSuffix(home),
       sessionKey: 'FULL_A',
       split: SPLITS.FULL_BODY,
       focus: 'full',
@@ -47,7 +48,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
       completed: false,
       restOK: true,
       location: ctx.location,
-      note: '⚠ Fréquence <1.5/sem — reprise progressive. Volume allégé, focus technique.',
+      note: t('session.lowFreqNote'),
     }
   }
 
@@ -57,12 +58,12 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
       id: `${new Date().toISOString().slice(0, 10)}_rest`,
       date: new Date().toISOString(),
       type: 'rest',
-      name: 'Repos',
+      name: t('session.restName'),
       split,
       muscleGroups: [],
       exercises: [],
       completed: false,
-      note: 'Tous les groupes sont en récupération (<48h). Repos recommandé.',
+      note: t('session.allRecovering'),
     } as any
   }
 
@@ -92,7 +93,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     // Date.now() : deux séances du même type le même jour ne doivent pas s'écraser
     id: `${new Date().toISOString().slice(0, 10)}_${picked.key}_${Date.now()}`,
     date: new Date().toISOString(),
-    type: picked.name + (home ? HOME_SUFFIX : ''),
+    type: picked.name + homeSuffix(home),
     sessionKey: picked.key,
     split,
     focus: picked.focus,
@@ -103,7 +104,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     completed: false,
     restOK: picked.restOK,
     location: ctx.location,
-    note: picked.restOK ? null : '⚠ Certains groupes <48h de récup',
+    note: picked.restOK ? null : t('session.someRecovering'),
   }
 }
 
@@ -116,10 +117,10 @@ export function buildSessionFromType(
   ctx: EquipmentContext = {},
   excludedGroups: string[] = [],
 ): Session {
-  const t = SESSION_TYPES[sessionKey]
+  const type = SESSION_TYPES[sessionKey]
   const home = ctx.location === 'home'
   const daysSince = daysSinceLastSession(sessions)
-  let exs = buildExercises(t.focus, t.style, sessions, excludedGroups, ctx)
+  let exs = buildExercises(type.focus, type.style, sessions, excludedGroups, ctx)
   exs = applyTrainingRamp(exs, sessions, undefined, availableExercises(ctx))
   if (daysSince > 3) {
     exs = applyRecoveryAdjustment(exs, recovery, daysSince)
@@ -129,11 +130,11 @@ export function buildSessionFromType(
   return {
     id: `${new Date().toISOString().slice(0, 10)}_${sessionKey}_${Date.now()}`,
     date: new Date().toISOString(),
-    type: t.name + (home ? HOME_SUFFIX : ''),
+    type: type.name + homeSuffix(home),
     sessionKey,
-    split: t.split,
-    focus: t.focus,
-    style: t.style,
+    split: type.split,
+    focus: type.focus,
+    style: type.style,
     muscleGroups,
     plannedVolume: exs.reduce((s, e) => s + e.sets, 0),
     exercises: exs,

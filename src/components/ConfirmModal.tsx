@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useT } from '../i18n'
 
 interface Props {
   title: string
@@ -12,11 +13,12 @@ interface Props {
 
 export function ConfirmModal({
   title, body,
-  confirmLabel = 'CONFIRMER',
-  cancelLabel = 'ANNULER',
+  confirmLabel,
+  cancelLabel,
   onConfirm, onCancel,
   danger = true,
 }: Props) {
+  const t = useT()
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -40,18 +42,18 @@ export function ConfirmModal({
       >
         <div className="p-5">
           <div className={`font-mono text-[10px] tracking-widest mb-2 ${danger ? 'text-[var(--danger)]' : 'text-[var(--accent)]'}`}>
-            ! CONFIRMATION
+            {t('common.confirmation')}
           </div>
           <div className="font-display text-xl leading-tight">{title}</div>
           {body && <div className="text-xs text-[var(--ink-dim)] mt-3 leading-relaxed">{body}</div>}
           <div className="mt-5 flex gap-2">
-            <button onClick={onCancel} className="btn btn-ghost flex-1">{cancelLabel}</button>
+            <button onClick={onCancel} className="btn btn-ghost flex-1">{cancelLabel ?? t('common.cancel')}</button>
             <button
               onClick={onConfirm}
               className={`btn flex-1 ${danger ? 'btn-danger' : 'btn-primary'}`}
               style={danger ? { background: 'var(--danger)', color: '#000', borderColor: 'var(--danger)' } : {}}
             >
-              {confirmLabel}
+              {confirmLabel ?? t('common.confirm')}
             </button>
           </div>
         </div>

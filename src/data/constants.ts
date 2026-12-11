@@ -1,4 +1,5 @@
 import type { Gear, Location } from './gear'
+import type { Lang } from '../i18n'
 
 export const STORAGE_KEY = 'forge_workout_v1'
 
@@ -124,6 +125,7 @@ export interface Settings {
   homeMaxDumbbellKg?: number // charge max d'un haltère à la maison (optionnel)
   createdAt: string
   excludedGroups?: string[]  // Bug modéré #3
+  language?: Lang            // absent → langue du navigateur
 }
 
 export interface AppData {

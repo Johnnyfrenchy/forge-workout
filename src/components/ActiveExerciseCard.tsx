@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ConfirmModal } from './ConfirmModal'
 import type { ExerciseEntry } from '../data/constants'
+import { useT } from '../i18n'
 
 const BODYWEIGHT_IDS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof']
 
@@ -20,6 +21,7 @@ export function ActiveExerciseCard({
   ex, idx, expanded, onExpand,
   onToggleSetDone, onLogSet, onMarkLogged, onRequestSwap, onSkip,
 }: Props) {
+  const t = useT()
   const [confirmSkip, setConfirmSkip] = useState(false)
   const actualSets = ex.actualSets || Array.from({ length: ex.sets }, () => ({ weight: null, reps: null, rpe: null, done: false }))
   const doneCount = actualSets.filter(s => s.done).length
@@ -33,10 +35,10 @@ export function ActiveExerciseCard({
         <div className="flex-1 min-w-0">
           <div className="font-display text-sm truncate">
             {ex.name}
-            {ex.swapped && <span className="font-mono text-[9px] text-[var(--info)] ml-2">SWAP</span>}
+            {ex.swapped && <span className="font-mono text-[9px] text-[var(--info)] ml-2">{t('ex.swapBadge')}</span>}
           </div>
           <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">
-            {doneCount}/{ex.sets} sets · {ex.sets}×{ex.repsTarget}{unit === 'sec' ? 's' : ''} · RPE {ex.rpeTarget}
+            {t('ex.summary', { done: doneCount, sets: ex.sets, reps: ex.repsTarget + (unit === 'sec' ? 's' : ''), rpe: ex.rpeTarget })}
           </div>
         </div>
         <div className="font-mono text-[10px] text-[var(--ink-dim)]">{expanded ? '▲' : '▼'}</div>
@@ -46,7 +48,7 @@ export function ActiveExerciseCard({
         <div className="border-t border-[var(--line)] p-3 anim-fade-up">
           {ex.lastSession && (
             <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-3">
-              → Dernière fois : {ex.lastSession.weight ? `${ex.lastSession.weight}kg × ` : ''}[{ex.lastSession.reps?.join(', ') || '?'}] · RPE {ex.lastSession.rpe?.toFixed(1) || '?'}
+              → {t('ex.lastTime')} {ex.lastSession.weight ? `${ex.lastSession.weight}kg × ` : ''}[{ex.lastSession.reps?.join(', ') || '?'}] · RPE {ex.lastSession.rpe?.toFixed(1) || '?'}
             </div>
           )}
           {ex.progressionNote && (
@@ -54,16 +56,16 @@ export function ActiveExerciseCard({
           )}
 
           <div className="flex gap-2 mb-3">
-            <button onClick={() => onRequestSwap(idx)} className="btn btn-ghost flex-1 text-[10px] py-2">⇄ REMPLACER</button>
-            <button onClick={() => setConfirmSkip(true)} className="btn btn-ghost flex-1 text-[10px] py-2">→ SKIP</button>
+            <button onClick={() => onRequestSwap(idx)} className="btn btn-ghost flex-1 text-[10px] py-2">{t('ex.replace')}</button>
+            <button onClick={() => setConfirmSkip(true)} className="btn btn-ghost flex-1 text-[10px] py-2">{t('ex.skip')}</button>
           </div>
 
           <div className="space-y-2">
             <div className="grid grid-cols-12 gap-2 font-mono text-[9px] text-[var(--ink-low)] tracking-widest px-1">
               <div className="col-span-1"></div>
-              <div className="col-span-2">SET</div>
-              {!isBodyweight && <div className="col-span-4">KG</div>}
-              <div className={isBodyweight ? 'col-span-7' : 'col-span-3'}>{unit === 'sec' ? 'SEC' : 'REPS'}</div>
+              <div className="col-span-2">{t('ex.colSet')}</div>
+              {!isBodyweight && <div className="col-span-4">{t('ex.colKg')}</div>}
+              <div className={isBodyweight ? 'col-span-7' : 'col-span-3'}>{t(unit === 'sec' ? 'ex.colSec' : 'ex.colReps')}</div>
               <div className="col-span-2">RPE</div>
             </div>
 
@@ -111,16 +113,16 @@ export function ActiveExerciseCard({
           </div>
 
           <button onClick={() => onMarkLogged(idx)} className="btn btn-primary w-full mt-3 text-xs">
-            → EXO SUIVANT
+            {t('ex.next')}
           </button>
         </div>
       )}
 
       {confirmSkip && (
         <ConfirmModal
-          title="Passer cet exercice ?"
-          body="Il sera marqué comme non fait et n'apparaîtra pas dans l'historique."
-          confirmLabel="SKIP"
+          title={t('ex.skipTitle')}
+          body={t('ex.skipBody')}
+          confirmLabel={t('ex.skipConfirm')}
           onConfirm={() => { setConfirmSkip(false); onSkip(idx) }}
           onCancel={() => setConfirmSkip(false)}
         />
@@ -130,6 +132,7 @@ export function ActiveExerciseCard({
 }
 
 function NoteInput({ exIdx, value, onLogSet }: { exIdx: number; value: string; onLogSet: (exIdx: number, setIdx: number, field: string, value: any) => void }) {
+  const t = useT()
   const [local, setLocal] = useState(value)
   return (
     <input
@@ -137,7 +140,7 @@ function NoteInput({ exIdx, value, onLogSet }: { exIdx: number; value: string; o
       value={local}
       onChange={e => setLocal(e.target.value)}
       onBlur={() => onLogSet(exIdx, -1, 'notes', local)}
-      placeholder="Note technique..."
+      placeholder={t('ex.notePlaceholder')}
       className="w-full px-2 py-1.5 text-xs"
     />
   )

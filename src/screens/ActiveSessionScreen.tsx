@@ -6,9 +6,11 @@ import { ConfirmModal } from '../components/ConfirmModal'
 import { ActiveExerciseCard } from '../components/ActiveExerciseCard'
 import { SwapExerciseModal } from '../components/SwapExerciseModal'
 import type { Exercise } from '../data/constants'
+import { useT, localizeSessionType } from '../i18n'
 
 export function ActiveSessionScreen() {
   const { currentSession, updateCurrentSession, finishSession, discardCurrentSession, sessions, settings } = useApp()
+  const t = useT()
   const [currentExIdx, setCurrentExIdx] = useState(0)
   const [restTimer, setRestTimer] = useState<number | null>(null)
   const [restRemaining, setRestRemaining] = useState(0)
@@ -35,7 +37,7 @@ export function ActiveSessionScreen() {
   if (!currentSession) {
     return (
       <div className="p-6 text-center">
-        <div className="font-mono text-xs text-[var(--ink-dim)] tracking-widest">PAS DE SESSION ACTIVE</div>
+        <div className="font-mono text-xs text-[var(--ink-dim)] tracking-widest">{t('live.none')}</div>
       </div>
     )
   }
@@ -129,22 +131,22 @@ export function ActiveSessionScreen() {
     <div className="p-4 max-w-screen-md mx-auto pb-safe anim-fade-up">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">LIVE</div>
-          <div className="font-display text-xl">{currentSession.type}</div>
+          <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">{t('live.label')}</div>
+          <div className="font-display text-xl">{localizeSessionType(currentSession.type)}</div>
         </div>
-        <button onClick={() => setShowAbandonModal(true)} className="btn btn-ghost text-[10px] px-2 py-1 btn-danger">✕ ABANDON</button>
+        <button onClick={() => setShowAbandonModal(true)} className="btn btn-ghost text-[10px] px-2 py-1 btn-danger">{t('live.abandon')}</button>
       </div>
 
       {restTimer !== null && restRemaining > 0 && (
         <div className="card p-3 mb-3 border-[var(--accent)] bg-[var(--bg-3)]">
           <div className="flex items-center justify-between">
             <div>
-              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">REPOS</div>
+              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">{t('live.rest')}</div>
               <div className="font-display text-3xl leading-none">
                 {String(Math.floor(restRemaining / 60)).padStart(2, '0')}:{String(restRemaining % 60).padStart(2, '0')}
               </div>
             </div>
-            <button onClick={() => { setRestTimer(null); setRestRemaining(0) }} className="btn btn-ghost text-[10px]">SKIP</button>
+            <button onClick={() => { setRestTimer(null); setRestRemaining(0) }} className="btn btn-ghost text-[10px]">{t('live.skip')}</button>
           </div>
           <div className="mt-2 h-1 bg-[var(--bg)] relative">
             <div
@@ -183,20 +185,20 @@ export function ActiveSessionScreen() {
 
       {allLogged && !confirmFinish && (
         <button onClick={() => setConfirmFinish(true)} className="btn btn-primary w-full mt-6 py-4">
-          → TERMINER LA SÉANCE
+          {t('live.finish')}
         </button>
       )}
 
       {confirmFinish && (
         <div className="card p-5 mt-6 anim-fade-up">
-          <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">DEBRIEF</div>
-          <div className="font-display text-2xl mt-1">Comment c'était ?</div>
+          <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest">{t('live.debrief')}</div>
+          <div className="font-display text-2xl mt-1">{t('live.howWasIt')}</div>
           <div className="mt-4 flex gap-2 justify-between">
             {[
-              { emoji: '😤', key: 'angry',  label: 'ÉNERVÉ' },
-              { emoji: '😌', key: 'zen',    label: 'ZEN' },
-              { emoji: '💪', key: 'strong', label: 'FORT' },
-              { emoji: '🥴', key: 'flat',   label: 'FLAT' },
+              { emoji: '😤', key: 'angry',  label: t('live.mood.angry') },
+              { emoji: '😌', key: 'zen',    label: t('live.mood.zen') },
+              { emoji: '💪', key: 'strong', label: t('live.mood.strong') },
+              { emoji: '🥴', key: 'flat',   label: t('live.mood.flat') },
             ].map(s => (
               <button
                 key={s.key}
@@ -209,25 +211,25 @@ export function ActiveSessionScreen() {
             ))}
           </div>
           <div className="mt-4">
-            <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">NOTES</div>
+            <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-2">{t('live.notes')}</div>
             <textarea
               value={sessionNote}
               onChange={e => setSessionNote(e.target.value)}
               rows={3}
-              placeholder="Sensations, blessures, contexte..."
+              placeholder={t('live.notesPlaceholder')}
               className="w-full p-3 text-sm"
             />
           </div>
-          <button onClick={finishWholeSession} className="btn btn-primary w-full mt-4">→ VALIDER & ENREGISTRER</button>
-          <button onClick={() => setConfirmFinish(false)} className="btn btn-ghost w-full mt-2 text-[11px]">RETOUR</button>
+          <button onClick={finishWholeSession} className="btn btn-primary w-full mt-4">{t('live.save')}</button>
+          <button onClick={() => setConfirmFinish(false)} className="btn btn-ghost w-full mt-2 text-[11px]">{t('live.back')}</button>
         </div>
       )}
 
       {showAbandonModal && (
         <ConfirmModal
-          title="Abandonner la séance ?"
-          body="Aucune donnée ne sera enregistrée."
-          confirmLabel="ABANDONNER"
+          title={t('today.abandonTitle')}
+          body={t('live.abandonBody')}
+          confirmLabel={t('today.abandonConfirm')}
           onConfirm={async () => { setShowAbandonModal(false); await discardCurrentSession() }}
           onCancel={() => setShowAbandonModal(false)}
         />
