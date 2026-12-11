@@ -1,5 +1,5 @@
 import { SPLITS } from '../data/constants'
-import { groupSessionsByWeek } from './deload'
+import { groupSessionsByWeek, weekIndex } from './deload'
 import type { Session, Settings } from '../data/constants'
 
 export function computeFrequency(sessions: Session[], days = 14): number {
@@ -35,17 +35,27 @@ export function pickSplit(sessions: Session[], seedTarget: number, _settings?: S
  */
 export function detectMesocycle(sessions: Session[]): { active: boolean; weeks: number; split: string | null } {
   const byWeek = groupSessionsByWeek(sessions)
-  const weekEntries = Object.entries(byWeek).sort((a, b) => b[0].localeCompare(a[0])) // recent first
+  const weekEntries = Object.values(byWeek)
+    .map(w => ({ idx: weekIndex(new Date(w[0].date)), sessions: w }))
+    .sort((a, b) => b.idx - a.idx) // recent first
 
   if (weekEntries.length === 0) return { active: false, weeks: 0, split: null }
 
-  const recentSplit = weekEntries[0][1][0]?.split ?? null
+  // Le mésocycle doit être en cours : dernière séance cette semaine ou la précédente
+  if (weekIndex(new Date()) - weekEntries[0].idx > 1) return { active: false, weeks: 0, split: null }
+
+  const latest = [...weekEntries[0].sessions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
+  const recentSplit = latest?.split ?? null
   if (!recentSplit) return { active: false, weeks: 0, split: null }
 
   let count = 0
-  for (const [, wSessions] of weekEntries) {
-    if (wSessions.every(s => s.split === recentSplit)) count++
-    else break
+  let expected = weekEntries[0].idx
+  for (const w of weekEntries) {
+    // Semaines consécutives uniquement : une semaine sans séance casse la série
+    if (w.idx !== expected) break
+    if (!w.sessions.every(s => s.split === recentSplit)) break
+    count++
+    expected--
   }
 
   return { active: count >= 4, weeks: count, split: recentSplit }

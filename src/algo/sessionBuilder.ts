@@ -20,11 +20,11 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
 
   // Bug critique #4 — Maintenance dead-end → propose reprise séance
   if (split === SPLITS.MAINTENANCE) {
-    const repriseExs = buildExercises('full', 'hyper', sessions, [], settings.machineOnly).slice(0, 5)
+    const repriseExs = buildExercises('full', 'hyper', sessions, settings.excludedGroups || [], settings.machineOnly).slice(0, 5)
     const adjusted = applyRecoveryAdjustment(repriseExs, 'medium', daysSince)
     const muscleGroups = [...new Set(adjusted.map(e => e.group))]
     return {
-      id: `${new Date().toISOString().slice(0, 10)}_reprise`,
+      id: `${new Date().toISOString().slice(0, 10)}_reprise_${Date.now()}`,
       date: new Date().toISOString(),
       type: 'Reprise Full Body',
       sessionKey: 'FULL_A',
@@ -78,7 +78,8 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
   const plannedVolume = exercises.reduce((sum, e) => sum + e.sets, 0)
 
   return {
-    id: `${new Date().toISOString().slice(0, 10)}_${picked.key}`,
+    // Date.now() : deux séances du même type le même jour ne doivent pas s'écraser
+    id: `${new Date().toISOString().slice(0, 10)}_${picked.key}_${Date.now()}`,
     date: new Date().toISOString(),
     type: picked.name,
     sessionKey: picked.key,
@@ -101,10 +102,11 @@ export function buildSessionFromType(
   useDeload: boolean,
   baseSplit: string,
   machineOnly = false,
+  excludedGroups: string[] = [],
 ): Session {
   const t = SESSION_TYPES[sessionKey]
   const daysSince = daysSinceLastSession(sessions)
-  let exs = buildExercises(t.focus, t.style, sessions, [], machineOnly)
+  let exs = buildExercises(t.focus, t.style, sessions, excludedGroups, machineOnly)
   exs = applyTrainingRamp(exs, sessions)
   if (daysSince > 3) {
     exs = applyRecoveryAdjustment(exs, recovery, daysSince)
