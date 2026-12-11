@@ -49,7 +49,7 @@ describe('modéré #3 — groupes exclus', () => {
   })
 
   it('buildSessionFromType (séance choisie à la main) respecte aussi les exclusions', () => {
-    const s = buildSessionFromType('UPPER_HEAVY', [], 'good', false, SPLITS.UPPER_LOWER, false, ['Chest'])
+    const s = buildSessionFromType('UPPER_HEAVY', [], 'good', false, SPLITS.UPPER_LOWER, {}, ['Chest'])
     expect(s.exercises.some(e => e.group === 'Chest')).toBe(false)
   })
 })

@@ -2,11 +2,20 @@ import { useState } from 'react'
 import { useApp } from '../hooks/useApp'
 import { Logo } from '../components/Logo'
 import type { Settings } from '../data/constants'
+import type { Gear, Location } from '../data/gear'
+import { GearPicker } from '../components/GearPicker'
 
 export function Onboarding() {
   const { completeOnboarding } = useApp()
   const [step, setStep] = useState(0)
-  const [data, setData] = useState({ weeklyTarget: 4, adaptiveDeload: true, strictRest: true })
+  const [data, setData] = useState<{
+    weeklyTarget: number
+    adaptiveDeload: boolean
+    strictRest: boolean
+    location: Location
+    homeGear: Gear[]
+    homeMaxDumbbellKg?: number
+  }>({ weeklyTarget: 4, adaptiveDeload: true, strictRest: true, location: 'gym', homeGear: [] })
 
   const finish = () => completeOnboarding({
     ...data,
@@ -24,7 +33,7 @@ export function Onboarding() {
         <div className="mt-10 anim-fade-up">
           {step === 0 && (
             <>
-              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest mb-3">STEP 01 / 03</div>
+              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest mb-3">STEP 01 / 04</div>
               <h1 className="font-display text-4xl leading-tight">Protocole<br/>d'entraînement<br/>automatique.</h1>
               <p className="mt-6 text-[var(--ink-dim)] text-sm leading-relaxed">
                 Détection de fréquence, progression automatique, tracking par série.<br/>
@@ -38,7 +47,7 @@ export function Onboarding() {
 
           {step === 1 && (
             <>
-              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest mb-3">STEP 02 / 03</div>
+              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest mb-3">STEP 02 / 04</div>
               <h1 className="font-display text-3xl leading-tight">Ton objectif<br/>hebdomadaire.</h1>
               <p className="mt-3 text-[var(--ink-dim)] text-sm">Combien de séances vises-tu par semaine ? (sert de seed pendant les 14 premiers jours)</p>
               <div className="mt-6 grid grid-cols-2 gap-3">
@@ -64,7 +73,36 @@ export function Onboarding() {
 
           {step === 2 && (
             <>
-              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest mb-3">STEP 03 / 03</div>
+              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest mb-3">STEP 03 / 04</div>
+              <h1 className="font-display text-3xl leading-tight">Ton matériel<br/>à la maison.</h1>
+              <p className="mt-3 text-[var(--ink-dim)] text-sm">Coche ce que tu as : les séances Maison n'utiliseront que ça. Modifiable ensuite dans CFG.</p>
+              <div className="mt-6 grid grid-cols-2 gap-2">
+                {([['gym', 'SALLE'], ['home', 'MAISON']] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setData(d => ({ ...d, location: key }))}
+                    className={`p-3 border font-mono text-[11px] tracking-widest ${data.location === key ? 'border-[var(--accent)] text-[var(--accent)] bg-[var(--bg-2)]' : 'border-[var(--line)] text-[var(--ink-dim)] bg-[var(--bg-2)]'}`}
+                  >
+                    {data.location === key ? '■ ' : '□ '}{label}
+                  </button>
+                ))}
+              </div>
+              <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mt-2 mb-4">LIEU PAR DÉFAUT · CHANGEABLE À CHAQUE SÉANCE</div>
+              <GearPicker
+                gear={data.homeGear}
+                maxDumbbellKg={data.homeMaxDumbbellKg}
+                onChange={patch => setData(d => ({ ...d, ...patch }))}
+              />
+              <div className="mt-8 flex gap-2">
+                <button onClick={() => setStep(1)} className="btn btn-ghost flex-1">← RETOUR</button>
+                <button onClick={() => setStep(3)} className="btn btn-primary flex-1">SUIVANT →</button>
+              </div>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <div className="font-mono text-[10px] text-[var(--accent)] tracking-widest mb-3">STEP 04 / 04</div>
               <h1 className="font-display text-3xl leading-tight">Règles<br/>du protocole.</h1>
               <div className="mt-6 space-y-3">
                 <label className="flex items-start gap-3 p-4 card cursor-pointer">
@@ -97,7 +135,7 @@ export function Onboarding() {
                 </label>
               </div>
               <div className="mt-8 flex gap-2">
-                <button onClick={() => setStep(1)} className="btn btn-ghost flex-1">← RETOUR</button>
+                <button onClick={() => setStep(2)} className="btn btn-ghost flex-1">← RETOUR</button>
                 <button onClick={finish} className="btn btn-primary flex-1">→ FORGE</button>
               </div>
             </>

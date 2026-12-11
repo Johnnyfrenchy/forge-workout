@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { EXERCISES } from '../data/exercises'
+import { ALL_EXERCISES as EXERCISES } from '../data/library'
+import { isAvailable } from '../data/gear'
 import { useApp } from '../hooks/useApp'
 import type { ExerciseEntry, Exercise } from '../data/constants'
 
@@ -9,6 +10,8 @@ const EQUIP_LABEL: Record<string, string> = {
   machine:    'MACHINE',
   cable:      'CABLE',
   bodyweight: 'CORPS',
+  kettlebell: 'KB',
+  band:       'ÉLAST.',
 }
 
 interface Props {
@@ -19,7 +22,9 @@ interface Props {
 
 export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props) {
   const { settings } = useApp()
-  const machineOnly = settings?.machineOnly ?? false
+  const home = settings?.location === 'home'
+  const machineOnly = !home && (settings?.machineOnly ?? false)
+  const ctx = { location: settings?.location, homeGear: settings?.homeGear }
 
   const [filterGroup, setFilterGroup] = useState(currentExercise?.group || 'all')
   const [search, setSearch] = useState('')
@@ -35,6 +40,7 @@ export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props
   const filtered = EXERCISES
     .filter(e => {
       if (e.id === currentExercise?.id) return false
+      if (!isAvailable(e, ctx)) return false
       if (filterGroup !== 'all' && e.group !== filterGroup) return false
       if (search && !e.name.toLowerCase().includes(search.toLowerCase())) return false
       return true
@@ -73,6 +79,11 @@ export function SwapExerciseModal({ currentExercise, onSelect, onCancel }: Props
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">REMPLACER</div>
+              {home && (
+                <div className="font-mono text-[9px] px-1.5 py-0.5 border border-[var(--accent)] text-[var(--accent)]">
+                  MAISON
+                </div>
+              )}
               {machineOnly && (
                 <div className="font-mono text-[9px] px-1.5 py-0.5 border border-[var(--accent)] text-[var(--accent)]">
                   MACHINE & DB
