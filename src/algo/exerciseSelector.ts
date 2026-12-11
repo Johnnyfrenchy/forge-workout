@@ -2,6 +2,7 @@ import { ALL_EXERCISES as EXERCISES } from '../data/library'
 import { isAvailable, isUnloaded } from '../data/gear'
 import type { EquipmentContext } from '../data/gear'
 import { computeProgression } from './progression'
+import { restSecondsFor } from './rest'
 import type { Session, ExerciseEntry, LoggedExercise } from '../data/constants'
 
 const TIMED_ISOS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof', 'h_hollow']
@@ -112,14 +113,16 @@ export function buildExerciseEntry(
   let sets: number, repsTarget: string, restSeconds: number, rpeTarget: number, repUnit: 'reps' | 'sec'
 
   if (exerciseDef.group === 'Core') {
+    // Tier core : jamais de paramètres heavy (audit 2026-12) — 2-3 séries,
+    // 30-45 s ou 10-15 reps, repos 45 s.
     if (TIMED_ISOS.includes(exerciseDef.id)) {
       sets = 3
-      repsTarget = exerciseDef.id === 'plank' ? '30-60' : '20-40'
+      repsTarget = exerciseDef.id === 'plank' ? '30-45' : '20-40'
       restSeconds = 45
       rpeTarget = 8
       repUnit = 'sec'
     } else {
-      sets = 3; repsTarget = '10-15'; restSeconds = 60; rpeTarget = 8; repUnit = 'reps'
+      sets = 3; repsTarget = '10-15'; restSeconds = 45; rpeTarget = 8; repUnit = 'reps'
     }
   } else if (style === 'heavy') {
     if (exerciseDef.tier === 'primary') {
@@ -134,7 +137,9 @@ export function buildExerciseEntry(
     } else {
       sets = 3
       repsTarget = (focus === 'lower' || focus === 'legs') ? '10-15' : '10-12'
-      restSeconds = 60; rpeTarget = 7.5
+      // Repos par type de mouvement (ex-60 s fixe, trop court sur poly/jambes)
+      restSeconds = restSecondsFor({ group: exerciseDef.group, role: exerciseDef.role, repsTarget })
+      rpeTarget = 7.5
     }
     repUnit = 'reps'
   }
@@ -258,8 +263,8 @@ export function buildExercises(
 
   // Core finisher
   const corePool = available.filter(e => e.group === 'Core' && !locked.has(e.id))
-  const coreTier = style === 'heavy' ? 'primary' : 'secondary'
-  const coreEx = pickRotating(corePool.filter(e => e.tier === coreTier), 'Core', sessions, coreTier) ?? corePool[0]
+  // Tier core unique : rotation sur tout le pool, indépendante du style
+  const coreEx = pickRotating(corePool, 'Core', sessions, 'core') ?? corePool[0]
   if (coreEx) capped.push(buildExerciseEntry(coreEx, 'hyper', sessions, focus, home))
 
   return capped

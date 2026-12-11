@@ -67,6 +67,6 @@ export const HOME_EXERCISES: Exercise[] = [
   { id: 'h_db_calf',      name: 'DB Calf Raise',           group: 'Calves',     role: 'isolation', tier: 'accessory', equipment: 'dumbbell',   needs: ['dumbbell'],          homeOnly: true },
 
   // Core
-  { id: 'h_hollow',       name: 'Hollow Hold',             group: 'Core',       role: 'isolation', tier: 'primary',   equipment: 'bodyweight', needs: [],                    homeOnly: true },
-  { id: 'h_lying_leg',    name: 'Lying Leg Raise',         group: 'Core',       role: 'isolation', tier: 'secondary', equipment: 'bodyweight', needs: [],                    homeOnly: true },
+  { id: 'h_hollow',       name: 'Hollow Hold',             group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight', needs: [],                    homeOnly: true },
+  { id: 'h_lying_leg',    name: 'Lying Leg Raise',         group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight', needs: [],                    homeOnly: true },
 ]

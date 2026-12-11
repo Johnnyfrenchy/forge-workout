@@ -43,7 +43,8 @@ export interface Exercise {
   name: string
   group: string
   role: 'compound' | 'isolation'
-  tier: 'primary' | 'secondary' | 'accessory'
+  /** 'core' = gainage/abdos : jamais de paramètres heavy, ni de slot primary */
+  tier: 'primary' | 'secondary' | 'accessory' | 'core'
   equipment: Equipment
   /** Matériel requis à la maison (sinon déduit de `equipment`, cf. gear.ts) */
   needs?: Gear[]
