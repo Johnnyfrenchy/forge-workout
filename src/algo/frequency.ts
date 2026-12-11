@@ -22,10 +22,11 @@ export function effectiveFrequency(sessions: Session[], seedTarget: number): num
 export function pickSplit(sessions: Session[], seedTarget: number, _settings?: Settings): string {
   const effectiveFreq = effectiveFrequency(sessions, seedTarget)
 
-  // Audit 2026-12 : PPL seulement si ≥ 4,5 séances/sem (sinon chaque muscle
-  // tombe à ~1×/sem). Entre 2,5 et 4,5 → Upper/Lower (2×/muscle/sem).
+  // Full Body jusqu'à 3 séances/sem (rythme irrégulier : une séance ratée ne prive aucun muscle ;
+  // à volume égal, fréquence et type de split changent peu l'hypertrophie — Schoenfeld 2019,
+  // Pelland 2026, Ramos-Campo 2024). Upper/Lower au-delà de 3 et jusqu'à 4,5, PPL ensuite.
   if (effectiveFreq >= 4.5) return SPLITS.PPL
-  if (effectiveFreq >= 2.5) return SPLITS.UPPER_LOWER
+  if (effectiveFreq > 3) return SPLITS.UPPER_LOWER
   if (effectiveFreq >= 1.5) return SPLITS.FULL_BODY
   return SPLITS.MAINTENANCE
 }

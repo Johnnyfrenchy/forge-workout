@@ -27,14 +27,14 @@ function check(name: string, days: Day[], weeklyTarget: number, minHits: number,
 describe('simulation multi-semaines — répartition par muscle', () => {
   check('2/sem maison (Full Body)', plan(8, [1, 4], () => 'home'), 2, 2)
   check('2/sem alterné salle/maison', plan(8, [1, 4], i => (i % 2 ? 'home' : 'gym')), 2, 2)
-  check('3/sem alterné salle/maison (Upper/Lower)', plan(8, [0, 2, 4], i => (i % 2 ? 'home' : 'gym')), 3, 1.4)
-  check('4/sem salle + 1 maison', plan(8, [0, 1, 3, 5], i => (i % 4 === 3 ? 'home' : 'gym')), 4, 2)
+  check('3/sem alterné salle/maison (Full Body)', plan(8, [0, 2, 4], i => (i % 2 ? 'home' : 'gym')), 3, 2)
+  check('4/sem salle + 1 maison (Upper/Lower)', plan(8, [0, 1, 3, 5], i => (i % 4 === 3 ? 'home' : 'gym')), 4, 2)
   check('5/sem salle (PPL)', plan(8, [0, 1, 2, 4, 5], () => 'gym'), 5, 1.5)
 
   it('fréquence qui change (2 → 4/sem) et pause de 3 semaines', () => {
     const days: Day[] = [
       ...plan(4, [1, 4], i => (i % 2 ? 'home' : 'gym')),
-      ...plan(4, [0, 1, 3, 5], i => (i % 2 ? 'home' : 'gym')).map(d => ({ ...d, day: d.day + 28 })),
+      ...plan(4, [0, 2, 4, 6], i => (i % 2 ? 'home' : 'gym')).map(d => ({ ...d, day: d.day + 28 })),
       ...plan(4, [0, 2, 4], () => 'home').map(d => ({ ...d, day: d.day + 77 })),
     ]
     const r = simulate(days, { weeklyTarget: 2 })
