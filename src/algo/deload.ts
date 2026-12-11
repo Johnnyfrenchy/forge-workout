@@ -38,8 +38,24 @@ function weekScore(weekSessions: Session[]): number {
   return validSessions.length * avgRpe
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** true si un trou ≥ `minGapDays` entre deux séances (ou jusqu'à maintenant) touche les `windowDays` derniers jours. */
+export function hadRecentBreak(sessions: Session[], windowDays = 21, minGapDays = 7, now = Date.now()): boolean {
+  const times = sessions.filter(s => s.completed).map(s => new Date(s.date).getTime()).sort((a, b) => a - b)
+  if (times.length === 0) return false
+  const points = [...times, now]
+  const windowStart = now - windowDays * DAY_MS
+  for (let i = points.length - 1; i > 0 && points[i] >= windowStart; i--) {
+    if (points[i] - points[i - 1] >= minGapDays * DAY_MS) return true
+  }
+  return false
+}
+
 export function shouldProposeDeload(sessions: Session[], settings: Settings): boolean {
   if (!settings.adaptiveDeload) return false
+  // Audit 2026-12 : une pause ≥ 7 j dans les 3 dernières semaines vaut déjà deload
+  if (hadRecentBreak(sessions)) return false
   const byWeek = groupSessionsByWeek(sessions)
   const weeks = Object.values(byWeek).slice(-4)
   if (weeks.length < 3) return false

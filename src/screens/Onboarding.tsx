@@ -50,7 +50,7 @@ export function Onboarding() {
                   >
                     <div className="font-display text-3xl">{n}</div>
                     <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-1 tracking-widest">
-                      {n === 2 ? 'FULL BODY' : n === 3 ? 'PPL' : 'UPPER/LOWER'}
+                      {n === 2 ? 'FULL BODY' : n === 5 ? 'PPL' : 'UPPER/LOWER'}
                     </div>
                   </button>
                 ))}
