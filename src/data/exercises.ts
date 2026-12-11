@@ -63,13 +63,13 @@ export const EXERCISES: Exercise[] = [
   { id: 'seat_calf',   name: 'Seated Calf Raise',       group: 'Calves',     role: 'isolation', tier: 'accessory', equipment: 'machine'    },
 
   // Core
-  { id: 'plank',        name: 'Plank',                  group: 'Core',       role: 'isolation', tier: 'primary',   equipment: 'bodyweight' },
-  { id: 'hang_leg',     name: 'Hanging Leg Raise',      group: 'Core',       role: 'isolation', tier: 'primary',   equipment: 'bodyweight' },
-  { id: 'ab_wheel',     name: 'Ab Wheel Rollout',       group: 'Core',       role: 'isolation', tier: 'primary',   equipment: 'bodyweight' },
-  { id: 'cable_crunch', name: 'Cable Crunch',           group: 'Core',       role: 'isolation', tier: 'secondary', equipment: 'cable'      },
-  { id: 'dead_bug',     name: 'Dead Bug',               group: 'Core',       role: 'isolation', tier: 'secondary', equipment: 'bodyweight' },
-  { id: 'pallof',       name: 'Pallof Press',           group: 'Core',       role: 'isolation', tier: 'secondary', equipment: 'cable'      },
-  { id: 'side_plank',   name: 'Side Plank',             group: 'Core',       role: 'isolation', tier: 'accessory', equipment: 'bodyweight' },
-  { id: 'russian_t',    name: 'Russian Twist',          group: 'Core',       role: 'isolation', tier: 'accessory', equipment: 'bodyweight' },
-  { id: 'bird_dog',     name: 'Bird Dog',               group: 'Core',       role: 'isolation', tier: 'accessory', equipment: 'bodyweight' },
+  { id: 'plank',        name: 'Plank',                  group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight' },
+  { id: 'hang_leg',     name: 'Hanging Leg Raise',      group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight' },
+  { id: 'ab_wheel',     name: 'Ab Wheel Rollout',       group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight' },
+  { id: 'cable_crunch', name: 'Cable Crunch',           group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'cable'      },
+  { id: 'dead_bug',     name: 'Dead Bug',               group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight' },
+  { id: 'pallof',       name: 'Pallof Press',           group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'cable'      },
+  { id: 'side_plank',   name: 'Side Plank',             group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight' },
+  { id: 'russian_t',    name: 'Russian Twist',          group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight' },
+  { id: 'bird_dog',     name: 'Bird Dog',               group: 'Core',       role: 'isolation', tier: 'core',      equipment: 'bodyweight' },
 ]

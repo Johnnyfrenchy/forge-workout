@@ -1,4 +1,5 @@
 import type { Session, ExerciseEntry } from '../data/constants'
+import { restSecondsFor } from './rest'
 
 export function daysSinceLastSession(sessions: Session[]): number {
   const completed = sessions.filter(s => s.completed)
@@ -71,13 +72,20 @@ export function applyRecoveryAdjustment(
 const ONBOARDING_TOTAL = 12
 const PHASE_SIZE = 3
 
+type RampTier = 'primary' | 'secondary'
+
 /** Max sets autorisés par phase et par tier.
  *  Phase 0 = séances 1-3 | Phase 3 = séances 10-12 */
-const MAX_SETS_BY_PHASE: Record<'primary' | 'secondary' | 'accessory', readonly number[]> = {
+const MAX_SETS_BY_PHASE: Record<RampTier, readonly number[]> = {
   primary:   [2, 2, 3, 4],
   secondary: [2, 2, 3, 3],
-  accessory: [2, 2, 3, 3],
 }
+
+/** Audit 2026-12 : nb max d'exos (hors finisher core) et de sets totaux par phase. */
+const MAX_EXOS_BY_PHASE: readonly number[] = [4, 4, 5, Infinity]
+const MAX_TOTAL_SETS_BY_PHASE: readonly number[] = [8, 10, 14, Infinity]
+/** Finisher core en phases 0-1 : 1 exo, 2 séries. */
+const FINISHER_SETS_EARLY = 2
 
 /** Réduction RPE par phase (Helms 2016 — débutant RPE peu fiable) */
 const RPE_REDUCTION_BY_PHASE: readonly number[] = [2.5, 2.0, 1.0, 0.5]
@@ -98,6 +106,115 @@ const PHASE_LABELS: readonly string[] = [
   'paramètres quasi-nominaux',
 ]
 
+/** Reprise après pause (audit 2026-12) : ≥ 14 j → phase 2, ≥ 28 j → phase 1, pendant 2 séances. */
+const RETURN_GAP_DAYS = 14
+const RETURN_LONG_GAP_DAYS = 28
+const RETURN_RAMP_SESSIONS = 2
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Sélectionne au plus `n` exos : `compoundQuota` polyarticulaires puis isolations,
+ * en privilégiant des groupes différents. Retourne les index retenus, triés.
+ */
+function selectForPhase(exs: ExerciseEntry[], n: number, compoundQuota: number): number[] {
+  if (exs.length <= n) return exs.map((_, i) => i)
+  const picked = new Set<number>()
+  const usedGroups = new Set<string>()
+
+  const take = (filter: (e: ExerciseEntry) => boolean, quota: number) => {
+    let count = 0
+    for (const diverse of [true, false]) {
+      exs.forEach((e, i) => {
+        if (count >= quota || picked.size >= n || picked.has(i) || !filter(e)) return
+        if (diverse && usedGroups.has(e.group)) return
+        picked.add(i); usedGroups.add(e.group); count++
+      })
+    }
+  }
+
+  take(e => e.role === 'compound', compoundQuota)
+  take(e => e.role !== 'compound', n - picked.size)
+  take(() => true, n - picked.size) // complète si un type manque
+  return [...picked].sort((a, b) => a - b)
+}
+
+/** Réduit les sets en partant de la fin jusqu'à respecter le plafond (min 2 par exo). */
+function capTotalSets(exs: ExerciseEntry[], maxTotal: number): ExerciseEntry[] {
+  const out = exs.map(e => ({ ...e }))
+  let total = out.reduce((s, e) => s + e.sets, 0)
+  for (let i = out.length - 1; total > maxTotal; i = i <= 0 ? out.length - 1 : i - 1) {
+    if (out.every(e => e.sets <= 2)) break
+    if (out[i].sets > 2) { out[i].sets--; total-- }
+  }
+  return out
+}
+
+/**
+ * Applique les paramètres d'une phase de rampe (0-3) : nb d'exos, sets, RPE, reps
+ * et repos recalculés par type de mouvement quand les reps changent.
+ */
+export function applyRampPhase(
+  exercises: ExerciseEntry[],
+  phase: number,
+  header: string,
+): ExerciseEntry[] {
+  const p = Math.max(0, Math.min(3, phase))
+  const rpeReduction = RPE_REDUCTION_BY_PHASE[p]
+  const phaseLabel   = PHASE_LABELS[p]
+
+  const adjust = (ex: ExerciseEntry): ExerciseEntry => {
+    const tier: RampTier = ex.tier === 'primary' ? 'primary' : 'secondary'
+    const maxSets      = MAX_SETS_BY_PHASE[tier][p]
+    const adjustedSets = Math.min(ex.sets, maxSets)
+    const adjustedRpe  = Math.max(RPE_FLOOR, ex.rpeTarget - rpeReduction)
+
+    const adjustedReps =
+      ex.style === 'heavy' && p <= 1
+        ? (HEAVY_REPS_OVERRIDE[ex.repsTarget] ?? ex.repsTarget)
+        : ex.repsTarget
+
+    // Audit 2026-12 : si la rampe change les reps, le repos suit le type de mouvement
+    // (ex. squat 8-10 → 120 s au lieu des 180 s heavy).
+    const adjustedRest = adjustedReps !== ex.repsTarget
+      ? restSecondsFor({ group: ex.group, role: ex.role, repsTarget: adjustedReps })
+      : ex.restSeconds
+
+    const setsDiff = ex.sets - adjustedSets
+    const rpeDiff  = (ex.rpeTarget - adjustedRpe).toFixed(1)
+    const setNote  = setsDiff > 0 ? ` · ${adjustedSets}×${ex.sets} sets` : ''
+    const repNote  = adjustedReps !== ex.repsTarget ? ` · ${adjustedReps} reps` : ''
+
+    return {
+      ...ex,
+      sets: adjustedSets,
+      rpeTarget: adjustedRpe,
+      repsTarget: adjustedReps,
+      restSeconds: adjustedRest,
+      progressionNote: `${header} · Phase ${p + 1}/4 — ${phaseLabel} (RPE -${rpeDiff}${setNote}${repNote})`,
+      onboardingAdjusted: true,
+    }
+  }
+
+  // Travail sur les index pour conserver l'ordre d'origine (finisher en dernier)
+  const indexed  = exercises.map((ex, i) => ({ ex, i }))
+  const main     = indexed.filter(({ ex }) => ex.group !== 'Core')
+  const finisher = indexed.filter(({ ex }) => ex.group === 'Core')
+
+  const maxExos = MAX_EXOS_BY_PHASE[p]
+  const selected = isFinite(maxExos)
+    ? selectForPhase(main.map(m => m.ex), maxExos, Math.ceil(maxExos / 2)).map(k => main[k])
+    : main
+  const mainSets = capTotalSets(selected.map(m => adjust(m.ex)), MAX_TOTAL_SETS_BY_PHASE[p])
+  const mainOut  = selected.map((m, k) => ({ i: m.i, ex: mainSets[k] }))
+
+  const finisherOut = (p <= 1 ? finisher.slice(0, 1) : finisher).map(({ ex, i }) => {
+    const adj = adjust(ex)
+    return { i, ex: p <= 1 ? { ...adj, sets: Math.min(adj.sets, FINISHER_SETS_EARLY) } : adj }
+  })
+
+  return [...mainOut, ...finisherOut].sort((a, b) => a.i - b.i).map(o => o.ex)
+}
+
 /**
  * Adapte volume/RPE/reps des premières séances pour un débutant.
  * À appeler AVANT applyRecoveryAdjustment dans la chaîne de post-processing.
@@ -107,41 +224,48 @@ export function applyOnboardingRamp(
   completedCount: number,
 ): ExerciseEntry[] {
   if (completedCount >= ONBOARDING_TOTAL) return exercises
-
   const phase = Math.min(Math.floor(completedCount / PHASE_SIZE), 3)
-  const sessionNumber = completedCount + 1
-  const rpeReduction  = RPE_REDUCTION_BY_PHASE[phase]
-  const phaseLabel    = PHASE_LABELS[phase]
+  return applyRampPhase(exercises, phase, `↗ Séance ${completedCount + 1}/${ONBOARDING_TOTAL}`)
+}
 
-  return exercises.map((ex): ExerciseEntry => {
-    const tier = (ex.tier === 'accessory' ? 'secondary' : ex.tier) as 'primary' | 'secondary'
-    const maxSets     = MAX_SETS_BY_PHASE[tier][phase]
-    const adjustedSets = Math.min(ex.sets, maxSets)
-    const adjustedRpe  = Math.max(RPE_FLOOR, ex.rpeTarget - rpeReduction)
+/**
+ * Phase de rampe imposée par une reprise après pause, ou null.
+ * Pause ≥ 28 j → phase 1 ; ≥ 14 j → phase 2 ; pendant les 2 séances qui suivent la pause.
+ */
+export function getReturnRampPhase(sessions: Session[], now = Date.now()): number | null {
+  const times = sessions
+    .filter(s => s.completed)
+    .map(s => new Date(s.date).getTime())
+    .sort((a, b) => a - b)
+  if (times.length === 0) return null
 
-    const adjustedReps =
-      ex.style === 'heavy' && phase <= 1
-        ? (HEAVY_REPS_OVERRIDE[ex.repsTarget] ?? ex.repsTarget)
-        : ex.repsTarget
+  const points = [...times, now]
+  let sessionsSincePause = 0
+  for (let i = points.length - 1; i > 0 && sessionsSincePause < RETURN_RAMP_SESSIONS; i--) {
+    const gapDays = (points[i] - points[i - 1]) / DAY_MS
+    if (gapDays >= RETURN_GAP_DAYS) return gapDays >= RETURN_LONG_GAP_DAYS ? 1 : 2
+    sessionsSincePause++
+  }
+  return null
+}
 
-    const setsDiff = ex.sets - adjustedSets
-    const rpeDiff  = (ex.rpeTarget - adjustedRpe).toFixed(1)
-    const setNote  = setsDiff > 0 ? ` · ${adjustedSets}×${ex.sets} sets` : ''
-    const repNote  = adjustedReps !== ex.repsTarget ? ` · ${adjustedReps} reps` : ''
+/**
+ * Rampe complète : onboarding (12 premières séances) + reprise après pause.
+ * Si les deux s'appliquent, la phase la plus prudente l'emporte.
+ */
+export function applyTrainingRamp(
+  exercises: ExerciseEntry[],
+  sessions: Session[],
+  now = Date.now(),
+): ExerciseEntry[] {
+  const completedCount = sessions.filter(s => s.completed).length
+  const onboardingPhase = getOnboardingPhase(completedCount)
+  const returnPhase = getReturnRampPhase(sessions, now)
 
-    const progressionNote =
-      `↗ Séance ${sessionNumber}/${ONBOARDING_TOTAL} · Phase ${phase + 1}/4 — ${phaseLabel}` +
-      ` (RPE -${rpeDiff}${setNote}${repNote})`
-
-    return {
-      ...ex,
-      sets: adjustedSets,
-      rpeTarget: adjustedRpe,
-      repsTarget: adjustedReps,
-      progressionNote,
-      onboardingAdjusted: true,
-    }
-  })
+  if (returnPhase !== null && (onboardingPhase === null || returnPhase < onboardingPhase)) {
+    return applyRampPhase(exercises, returnPhase, '↗ Reprise après pause')
+  }
+  return applyOnboardingRamp(exercises, completedCount)
 }
 
 /** Retourne true si la séance est encore en période d'onboarding. */

@@ -3,7 +3,7 @@ import { SESSION_TYPES } from '../data/sessionTypes'
 import { pickSplit } from './frequency'
 import { pickNextSessionType } from './sessionPicker'
 import { buildExercises } from './exerciseSelector'
-import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, applyOnboardingRamp } from './recovery'
+import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, applyTrainingRamp } from './recovery'
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
 
@@ -58,11 +58,10 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
   let exercises = buildExercises(picked.focus, picked.style, sessions, settings.excludedGroups || [], settings.machineOnly)
 
   // ── Post-processors (ordre intentionnel) ──────────────────────────────────
-  // 1. applyOnboardingRamp  → réduit volume/RPE/reps pour les N premières séances
+  // 1. applyTrainingRamp    → rampe onboarding (12 premières séances) ou reprise après pause ≥ 14 j
   // 2. applyRecoveryAdjustment → ajuste selon fatigue accumulée
   // 3. applyDeloadAdjustment   → semaines de décharge
-  const completedCount = sessions.filter(s => s.completed).length
-  exercises = applyOnboardingRamp(exercises, completedCount)
+  exercises = applyTrainingRamp(exercises, sessions)
 
   const recovery = overrides.recovery || 'good'
 
@@ -108,8 +107,7 @@ export function buildSessionFromType(
   const t = SESSION_TYPES[sessionKey]
   const daysSince = daysSinceLastSession(sessions)
   let exs = buildExercises(t.focus, t.style, sessions, excludedGroups, machineOnly)
-  const completedCount = sessions.filter(s => s.completed).length
-  exs = applyOnboardingRamp(exs, completedCount)
+  exs = applyTrainingRamp(exs, sessions)
   if (daysSince > 3) {
     exs = applyRecoveryAdjustment(exs, recovery, daysSince)
   }
