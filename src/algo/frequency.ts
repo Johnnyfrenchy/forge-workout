@@ -20,8 +20,10 @@ export function pickSplit(sessions: Session[], seedTarget: number, _settings?: S
     ? seedTarget
     : computeFrequency(sessions, 14)
 
-  if (effectiveFreq >= 3.5) return SPLITS.UPPER_LOWER
-  if (effectiveFreq >= 2.5) return SPLITS.PPL
+  // Audit 2026-12 : PPL seulement si ≥ 4,5 séances/sem (sinon chaque muscle
+  // tombe à ~1×/sem). Entre 2,5 et 4,5 → Upper/Lower (2×/muscle/sem).
+  if (effectiveFreq >= 4.5) return SPLITS.PPL
+  if (effectiveFreq >= 2.5) return SPLITS.UPPER_LOWER
   if (effectiveFreq >= 1.5) return SPLITS.FULL_BODY
   return SPLITS.MAINTENANCE
 }
