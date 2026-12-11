@@ -24,6 +24,46 @@ const GROUPS_BY_FOCUS: Record<string, string[]> = {
   full:  ['Chest', 'Back', 'Quads', 'Hamstrings', 'Shoulders'],
 }
 
+// Tirage vertical / horizontal : la maison garantit les deux à chaque séance dos
+const VERTICAL_PULLS = ['pullup', 'lat_pull', 'pullover', 'h_chinup', 'h_neg_pullup', 'h_band_pull', 'h_db_pullover']
+export function isVerticalPull(id: string): boolean {
+  return VERTICAL_PULLS.includes(id)
+}
+
+/** Haut du range atteint à toutes les séries avec RPE ≤ 8 (≥ 2 reps en réserve). */
+export function toppedRange(lastLog: LoggedExercise | null, repsTarget: string): boolean {
+  if (!lastLog || !lastLog.reps || lastLog.reps.length === 0) return false
+  const high = Number(repsTarget.split('-')[1] ?? repsTarget)
+  return lastLog.reps.every(r => r >= high) && (lastLog.rpe ?? 7) <= 8
+}
+
+/** Un exo est dépassé si une variante plus dure de son échelle a déjà été loggée. */
+function isSuperseded(ex: typeof EXERCISES[0], sessions: Session[]): boolean {
+  let next = ex.harder
+  const seen = new Set<string>()
+  while (next && !seen.has(next)) {
+    seen.add(next)
+    if (findLastExerciseLog(sessions, next)) return true
+    next = EXERCISES.find(e => e.id === next)?.harder
+  }
+  return false
+}
+
+/** Monte d'un cran sur l'échelle de variantes si le haut du range a été atteint. */
+function upgradeIfTopped(
+  ex: typeof EXERCISES[0],
+  sessions: Session[],
+  available: typeof EXERCISES,
+): typeof EXERCISES[0] {
+  if (!ex.harder) return ex
+  const harder = available.find(e => e.id === ex.harder)
+  if (!harder) return ex
+  return toppedRange(findLastExerciseLog(sessions, ex.id), HOME_UNLOADED_REPS) ? harder : ex
+}
+
+// Maison, sans charge : la progression se fait en reps jusqu'à ~25, puis variante plus dure
+export const HOME_UNLOADED_REPS = '8-25'
+
 export function getGroupsForFocus(focus: string): string[] {
   return GROUPS_BY_FOCUS[focus] || []
 }
@@ -99,15 +139,15 @@ export function buildExerciseEntry(
     repUnit = 'reps'
   }
 
+  if (home && isUnloaded(exerciseDef) && exerciseDef.group !== 'Core') repsTarget = HOME_UNLOADED_REPS
+
   const progression = computeProgression(lastLog, repsTarget, sets)
   if (isUnloaded(exerciseDef) && lastLog && !lastLog.weight) {
-    // Poids du corps / élastique : on progresse en reps ou en difficulté, pas en kg
+    // Poids du corps / élastique : on progresse en reps puis en difficulté, pas en kg
     progression.suggestedWeight = null
-    const high = Number(repsTarget.split('-')[1] ?? repsTarget)
-    const topped = (lastLog.reps || []).length > 0 && lastLog.reps.every(r => r >= high)
-    progression.note = topped
-      ? 'Top du range atteint → variante plus dure, tempo lent ou élastique plus fort'
-      : 'Vise +1 rep par série cette séance'
+    progression.note = toppedRange(lastLog, repsTarget)
+      ? 'Haut du range atteint → descente 3-4 s, version unilatérale, élastique plus fort ou sac à dos lesté'
+      : 'Vise +1 à 2 reps par série cette séance'
   }
 
   return {
@@ -144,12 +184,21 @@ export function buildExercises(
   const home = ctx.location === 'home'
   const machineOnly = !home && (ctx.machineOnly ?? false)
   const available = EXERCISES.filter(e => isAvailable(e, ctx))
+    .filter(e => !home || !isSuperseded(e, sessions))
+  // Échelles de variantes : un cran n'est proposé qu'une fois le cran précédent validé
+  const locked = new Set(
+    home
+      ? available.filter(e => e.harder).map(e => e.harder as string)
+          .filter(id => !findLastExerciseLog(sessions, id))
+      : [],
+  )
+  const pick = (ex: typeof EXERCISES[0] | null) => (ex && home ? upgradeIfTopped(ex, sessions, available) : ex)
   const groups = getGroupsForFocus(focus).filter(g => !excludedGroups.includes(g))
   const mainGroups = (MAIN_GROUPS_BY_FOCUS[focus] || []).filter(g => !excludedGroups.includes(g))
   const result: ExerciseEntry[] = []
 
   for (const group of groups) {
-    let pool = available.filter(e => e.group === group)
+    let pool = available.filter(e => e.group === group && !locked.has(e.id))
     if (home) {
       // Maison : privilégier les exos chargés (haltères, KB, barre) avant le poids du corps
       pool = [...pool.filter(e => !isUnloaded(e)), ...pool.filter(e => isUnloaded(e))]
@@ -162,19 +211,33 @@ export function buildExercises(
 
     const byTier = (t: string) => pool.filter(e => e.tier === t)
 
-    if (style === 'heavy') {
+    if (home && group === 'Back') {
+      // Maison : un tirage vertical (prioritaire) + un tirage horizontal
+      const comp = pool.filter(e => e.role === 'compound')
+      const vPool = comp.filter(e => isVerticalPull(e.id))
+      const hPool = comp.filter(e => !isVerticalPull(e.id))
+      const v = pick(pickRotating(vPool, group, sessions, 'primary') ?? pickRotating(vPool, group, sessions, 'secondary'))
+      const h = pick(pickRotating(hPool, group, sessions, 'primary') ?? pickRotating(hPool, group, sessions, 'secondary'))
+      for (const ex of [v, h]) if (ex) result.push(buildExerciseEntry(ex, style, sessions, focus, home))
+      if (!v && !h) {
+        const any = pick(pickRotating(pool, group, sessions, 'accessory'))
+        if (any) result.push(buildExerciseEntry(any, style, sessions, focus, home))
+      }
+    } else if (style === 'heavy' || home) {
+      // Maison : toujours un polyarticulaire en premier (garantit squat, hinge, poussées H/V)
       const first = pickRotating(byTier('primary'), group, sessions, 'primary')
                  ?? pickRotating(byTier('secondary'), group, sessions, 'secondary')
                  ?? pickRotating(byTier('accessory'), group, sessions, 'accessory')
-      if (first) result.push(buildExerciseEntry(first, style, sessions, focus, home))
+      const firstPick = pick(first)
+      if (firstPick) result.push(buildExerciseEntry(firstPick, style, sessions, focus, home))
 
       if (mainGroups.includes(group)) {
         const candidates = [
-          ...byTier('secondary').filter(e => e.id !== first?.id),
-          ...byTier('accessory').filter(e => e.id !== first?.id),
+          ...byTier('secondary').filter(e => e.id !== first?.id && e.id !== firstPick?.id),
+          ...byTier('accessory').filter(e => e.id !== first?.id && e.id !== firstPick?.id),
         ]
         if (candidates.length > 0) {
-          const second = pickRotating(candidates, group, sessions, 'secondary')
+          const second = pick(pickRotating(candidates, group, sessions, 'secondary'))
           if (second) result.push(buildExerciseEntry(second, style, sessions, focus, home))
         }
       }
@@ -194,7 +257,7 @@ export function buildExercises(
   const capped = result.slice(0, maxExos)
 
   // Core finisher
-  const corePool = available.filter(e => e.group === 'Core')
+  const corePool = available.filter(e => e.group === 'Core' && !locked.has(e.id))
   const coreTier = style === 'heavy' ? 'primary' : 'secondary'
   const coreEx = pickRotating(corePool.filter(e => e.tier === coreTier), 'Core', sessions, coreTier) ?? corePool[0]
   if (coreEx) capped.push(buildExerciseEntry(coreEx, 'hyper', sessions, focus, home))

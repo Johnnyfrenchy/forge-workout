@@ -81,3 +81,70 @@ describe('mode maison', () => {
     assertAllOwned(s.exercises.map(e => e.id), ['kettlebell'])
   })
 })
+
+import { makeSession, makeLoggedEx, daysAgoISO } from '../helpers'
+import { isVerticalPull, HOME_UNLOADED_REPS } from '../../src/algo/exerciseSelector'
+
+describe('mode maison — progression et patrons', () => {
+  const bw = { location: 'home' as const, homeGear: [] as Gear[] }
+
+  it('sans charge : rep range étendu jusqu\'à 25', () => {
+    const exs = buildExercises('push', 'hyper', [], [], bw)
+    const pushup = exs.find(e => e.group === 'Chest')!
+    expect(pushup.repsTarget).toBe(HOME_UNLOADED_REPS)
+  })
+
+  it('débutant : commence en bas de l\'échelle (pompes genoux)', () => {
+    const exs = buildExercises('push', 'heavy', [], [], bw)
+    expect(exs[0].id).toBe('h_knee_pushup')
+    expect(exs.some(e => e.id === 'h_pushup')).toBe(false)
+  })
+
+  it('haut du range atteint → variante plus dure', () => {
+    const sessions = [makeSession({
+      date: daysAgoISO(3),
+      loggedExercises: [makeLoggedEx({ id: 'h_knee_pushup', name: 'Knee Push-up', group: 'Chest', weight: null, reps: [25, 25, 25], rpe: 7.5 })],
+    })]
+    const exs = buildExercises('push', 'heavy', sessions, [], bw)
+    expect(exs[0].id).toBe('h_pushup')
+  })
+
+  it('pas encore au top → reste sur la variante', () => {
+    const sessions = [makeSession({
+      date: daysAgoISO(3),
+      loggedExercises: [makeLoggedEx({ id: 'h_knee_pushup', name: 'Knee Push-up', group: 'Chest', weight: null, reps: [20, 18, 15], rpe: 8 })],
+    })]
+    const exs = buildExercises('push', 'heavy', sessions, [], bw)
+    expect(exs[0].id).toBe('h_knee_pushup')
+  })
+
+  it('variante plus dure déjà faite → ne redescend pas', () => {
+    const sessions = [makeSession({
+      date: daysAgoISO(3),
+      loggedExercises: [makeLoggedEx({ id: 'h_pushup', name: 'Push-up', group: 'Chest', weight: null, reps: [12, 10, 10], rpe: 8 })],
+    })]
+    const exs = buildExercises('push', 'heavy', sessions, [], bw)
+    expect(exs.some(e => e.id === 'h_knee_pushup')).toBe(false)
+  })
+
+  it('séance dos maison : tirage vertical + horizontal', () => {
+    for (const gear of [['pullup_bar'], ['band'], ['dumbbell', 'pullup_bar']] as Gear[][]) {
+      for (const style of ['heavy', 'hyper'] as const) {
+        const back = buildExercises('pull', style, [], [], { location: 'home', homeGear: gear }).filter(e => e.group === 'Back')
+        expect(back.some(e => isVerticalPull(e.id)), gear.join()).toBe(true)
+        expect(back.some(e => !isVerticalPull(e.id)), gear.join()).toBe(true)
+      }
+    }
+  })
+
+  it('full body maison couvre les 6 patrons, même en Hyper', () => {
+    for (const style of ['heavy', 'hyper'] as const) {
+      const exs = buildExercises('full', style, [], [], { location: 'home', homeGear: ['dumbbell', 'band'] })
+      const has = (g: string) => exs.some(e => e.group === g && e.role === 'compound')
+      for (const g of ['Quads', 'Hamstrings', 'Chest', 'Shoulders']) expect(has(g), `${style} ${g}`).toBe(true)
+      const back = exs.filter(e => e.group === 'Back')
+      expect(back.some(e => isVerticalPull(e.id))).toBe(true)
+      expect(back.some(e => !isVerticalPull(e.id))).toBe(true)
+    }
+  })
+})

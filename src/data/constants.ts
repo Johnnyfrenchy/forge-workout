@@ -49,6 +49,8 @@ export interface Exercise {
   needs?: Gear[]
   /** Exo réservé au mode Maison */
   homeOnly?: boolean
+  /** Variante plus dure (id) : remplace l'exo quand le haut du range est atteint */
+  harder?: string
 }
 
 export interface ActualSet {
