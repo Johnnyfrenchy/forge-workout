@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useApp } from '../hooks/useApp'
 import { buildExerciseEntry } from '../algo/exerciseSelector'
 import { EXERCISES } from '../data/exercises'
@@ -6,6 +6,8 @@ import { ConfirmModal } from '../components/ConfirmModal'
 import { ActiveExerciseCard } from '../components/ActiveExerciseCard'
 import { SwapExerciseModal } from '../components/SwapExerciseModal'
 import type { Exercise } from '../data/constants'
+import { playCue, stopMetronome } from '../audio/sound'
+import { restCue, resolveSound } from '../audio/cues'
 
 export function ActiveSessionScreen() {
   const { currentSession, updateCurrentSession, finishSession, discardCurrentSession, sessions, settings } = useApp()
@@ -18,11 +20,22 @@ export function ActiveSessionScreen() {
   const [showAbandonModal, setShowAbandonModal] = useState(false)
   const [swapTargetIdx, setSwapTargetIdx] = useState<number | null>(null)
 
+  const lastRemain = useRef(Infinity)
+
+  // Coupe le métronome en quittant l'écran (fin, abandon, changement d'onglet).
+  useEffect(() => () => stopMetronome(), [])
+
   useEffect(() => {
     if (!restTimer) return
+    lastRemain.current = Infinity
     const i = setInterval(() => {
-      const remain = Math.max(0, Math.round((restTimer - Date.now()) / 1000))
+      const remain = Math.max(0, Math.ceil((restTimer - Date.now()) / 1000))
       setRestRemaining(remain)
+      // Après un retour d'arrière-plan avec le repos déjà écoulé depuis longtemps,
+      // on ne rejoue pas tout le décompte : restCue ne compare que prev → next.
+      const cue = restCue(lastRemain.current, remain)
+      lastRemain.current = remain
+      if (cue) playCue(cue)
       if (remain <= 0) {
         clearInterval(i)
         setRestTimer(null)
@@ -40,6 +53,8 @@ export function ActiveSessionScreen() {
     )
   }
 
+  const snd = resolveSound(settings?.sound)
+  const tempo = snd.enabled && snd.tempoEnabled ? { down: snd.tempoDown, up: snd.tempoUp } : null
   const exercises = currentSession.exercises || []
   const currentEx = exercises[currentExIdx]
   const allLogged = exercises.every(ex => ex.logged)
@@ -73,6 +88,7 @@ export function ActiveSessionScreen() {
       return next
     })
     if (!wasDone) {
+      stopMetronome()
       setRestTimer(Date.now() + ex.restSeconds * 1000)
       setRestRemaining(ex.restSeconds)
     }
@@ -177,6 +193,7 @@ export function ActiveSessionScreen() {
             onMarkLogged={markExerciseLogged}
             onRequestSwap={idx => setSwapTargetIdx(idx)}
             onSkip={handleSkip}
+            tempo={tempo}
           />
         ))}
       </div>

@@ -1,3 +1,4 @@
+import type { SoundSettings } from '../audio/cues'
 import type { Gear, Location } from './gear'
 
 export const STORAGE_KEY = 'forge_workout_v1'
@@ -124,6 +125,7 @@ export interface Settings {
   homeMaxDumbbellKg?: number // charge max d'un haltère à la maison (optionnel)
   createdAt: string
   excludedGroups?: string[]  // Bug modéré #3
+  sound?: Partial<SoundSettings> // bips repos / métronome (défauts : DEFAULT_SOUND)
 }
 
 export interface AppData {
