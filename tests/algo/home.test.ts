@@ -153,6 +153,7 @@ describe('mode maison — charge max haltères', () => {
   const ctx = { location: 'home' as const, homeGear: ['dumbbell'] as Gear[], maxDumbbellKg: 20 }
   const log = (weight: number, reps: number[]) => [makeSession({
     date: daysAgoISO(3),
+    location: 'home',
     loggedExercises: [makeLoggedEx({ id: 'h_goblet', name: 'Goblet Squat', group: 'Quads', weight, reps, rpe: 7.5 })],
   })]
 
@@ -186,5 +187,75 @@ describe('mode maison — rampe séances 1-6', () => {
     }
     const next = buildNextSession([], settings)
     for (const e of next.exercises) expect(['machine', 'cable']).not.toContain(e.equipment)
+  })
+})
+
+describe('mode maison — fourchettes spécifiques', () => {
+  const gear = { location: 'home' as const, homeGear: ['pullup_bar'] as Gear[] }
+  it('tractions négatives en 3-6 reps avec consigne de descente', () => {
+    const neg = buildExercises('pull', 'hyper', [], [], gear).find(e => e.id === 'pullup' || e.id === 'h_neg_pullup')!
+    expect(['3-6', '4-12']).toContain(neg.repsTarget)
+    const s = buildSessionFromType('PULL_HEAVY', [], 'good', false, '', gear)
+    const sub = s.exercises.find(e => e.id === 'h_neg_pullup')
+    if (sub) { expect(sub.repsTarget).not.toContain('25'); expect(sub.cue).toContain('Descente') }
+  })
+  it('négatives au top (6 reps) → chin-up', () => {
+    const sessions = [makeSession({ date: daysAgoISO(3), loggedExercises: [makeLoggedEx({ id: 'h_neg_pullup', name: 'Negative Pull-up', group: 'Back', weight: null, reps: [6, 6, 6], rpe: 7.5 })] })]
+    const back = buildExercises('pull', 'hyper', sessions, [], gear).filter(e => e.group === 'Back')
+    expect(back.some(e => e.id === 'h_chinup' || e.id === 'pullup')).toBe(true)
+    expect(back.some(e => e.id === 'h_neg_pullup')).toBe(false)
+  })
+  it('aucune traction en 8-25', () => {
+    for (const key of ['PULL_HEAVY', 'PULL_HYPER', 'UPPER_HEAVY', 'FULL_A', 'FULL_B']) {
+      const s = buildSessionFromType(key, [], 'good', false, '', gear)
+      for (const e of s.exercises.filter(x => ['pullup', 'h_neg_pullup', 'h_chinup'].includes(x.id))) expect(e.repsTarget).not.toBe('8-25')
+    }
+  })
+})
+
+describe('alternance salle / maison', () => {
+  const gymS = makeSession({ id: 'g', date: daysAgoISO(4), sessionKey: 'PUSH_HEAVY', focus: 'push', location: 'gym',
+    loggedExercises: [makeLoggedEx({ id: 'lat_raise', name: 'Lateral Raise', group: 'Shoulders', weight: 14, reps: [8, 8, 8, 8], rpe: 8 })] })
+  const homeS = makeSession({ id: 'h', date: daysAgoISO(2), sessionKey: 'PUSH_HYPER', focus: 'push', location: 'home',
+    loggedExercises: [makeLoggedEx({ id: 'lat_raise', name: 'Lateral Raise', group: 'Shoulders', weight: 6, reps: [15, 15, 15], rpe: 7 })] })
+  const sessions = [homeS, gymS]
+  const find = (exs: { id: string; suggestedWeight: number | null }[]) => exs.find(e => e.id === 'lat_raise')
+
+  it('en salle, la charge vient de la dernière séance salle', () => {
+    const lr = find(buildExercises('push', 'heavy', sessions, [], { location: 'gym' }))
+    if (lr) expect(lr.suggestedWeight).toBeGreaterThanOrEqual(14)
+  })
+
+  it('à la maison, la charge vient de la dernière séance maison', () => {
+    const lr = find(buildExercises('push', 'heavy', sessions, [], { location: 'home', homeGear: ['dumbbell'] }))
+    if (lr) expect(lr.suggestedWeight).toBeLessThan(14)
+  })
+
+  it('historique ancien sans lieu = salle', () => {
+    const legacy = makeSession({ date: daysAgoISO(5), loggedExercises: [makeLoggedEx({ id: 'lat_raise', group: 'Shoulders', weight: 12, reps: [8, 8, 8, 8], rpe: 8 })] })
+    const lr = find(buildExercises('push', 'heavy', [legacy], [], { location: 'home', homeGear: ['dumbbell'] }))
+    if (lr) expect(lr.suggestedWeight).toBeNull()
+  })
+})
+
+describe('mode maison — patrons en rampe (synthèse)', () => {
+  const st = { ...DEFAULT_SETTINGS, weeklyTarget: 2, location: 'home' as const, homeGear: ['dumbbell', 'pullup_bar', 'band'] as Gear[] }
+  it('full body : jambes + poussée + tirage + core, sans groupe doublé, tirage V/H alterné', () => {
+    let sessions: ReturnType<typeof makeSession>[] = []
+    const pulls: boolean[] = []
+    for (let k = 0; k < 4; k++) {
+      const s = buildNextSession(sessions, st)
+      const main = s.exercises.filter(e => e.group !== 'Core')
+      expect(new Set(main.map(e => e.group)).size, s.exercises.map(e => e.id).join()).toBe(main.length)
+      expect(main.some(e => e.group === 'Quads' || e.group === 'Hamstrings')).toBe(true)
+      expect(main.some(e => e.group === 'Chest' || e.group === 'Shoulders')).toBe(true)
+      const back = main.find(e => e.group === 'Back')
+      expect(back).toBeDefined()
+      pulls.push(isVerticalPull(back!.id))
+      expect(s.exercises.some(e => e.group === 'Core')).toBe(true)
+      sessions = [makeSession({ ...s, completed: true, date: daysAgoISO(8 - k * 2),
+        loggedExercises: s.exercises.map(e => makeLoggedEx({ id: e.id, name: e.name, group: e.group, weight: e.equipment === 'dumbbell' ? 10 : null, reps: [10, 10], rpe: 7 })) }), ...sessions]
+    }
+    expect(pulls[0]).not.toBe(pulls[1])
   })
 })

@@ -57,6 +57,9 @@ export function ActiveExerciseCard({
               → Dernière fois : {ex.lastSession.weight ? `${ex.lastSession.weight}kg × ` : ''}[{ex.lastSession.reps?.join(', ') || '?'}] · RPE {ex.lastSession.rpe?.toFixed(1) || '?'}
             </div>
           )}
+          {ex.cue && (
+            <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-1">↳ {ex.cue}</div>
+          )}
           {ex.progressionNote && (
             <div className="font-mono text-[10px] text-[var(--accent)] mb-3">→ {ex.progressionNote}</div>
           )}
