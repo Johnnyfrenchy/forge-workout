@@ -1,5 +1,5 @@
 import { ALL_EXERCISES as EXERCISES } from '../data/library'
-import { isAvailable, isUnloaded } from '../data/gear'
+import { isAvailable, isUnloaded, HOME_REPS_OVERRIDES } from '../data/gear'
 import type { EquipmentContext } from '../data/gear'
 import { computeProgression } from './progression'
 import { restSecondsFor } from './rest'
@@ -59,7 +59,12 @@ function upgradeIfTopped(
   if (!ex.harder) return ex
   const harder = available.find(e => e.id === ex.harder)
   if (!harder) return ex
-  return toppedRange(findLastExerciseLog(sessions, ex.id), HOME_UNLOADED_REPS) ? harder : ex
+  return toppedRange(findLastExerciseLog(sessions, ex.id), homeRepsFor(ex)) ? harder : ex
+}
+
+/** Fourchette maison d'un exo sans charge. */
+export function homeRepsFor(ex: typeof EXERCISES[0]): string {
+  return ex.homeReps ?? HOME_REPS_OVERRIDES[ex.id] ?? HOME_UNLOADED_REPS
 }
 
 // Maison, sans charge : la progression se fait en reps jusqu'à ~25, puis variante plus dure
@@ -152,7 +157,7 @@ export function buildExerciseEntry(
     repUnit = 'reps'
   }
 
-  if (home && isUnloaded(exerciseDef) && exerciseDef.group !== 'Core') repsTarget = HOME_UNLOADED_REPS
+  if (home && isUnloaded(exerciseDef) && exerciseDef.group !== 'Core') repsTarget = homeRepsFor(exerciseDef)
 
   const progression = computeProgression(lastLog, repsTarget, sets)
   if (isUnloaded(exerciseDef) && lastLog && !lastLog.weight) {
@@ -197,6 +202,7 @@ export function buildExerciseEntry(
       rpe: lastLog.rpe,
     } : null,
     notes: '',
+    ...(exerciseDef.cue ? { cue: exerciseDef.cue } : {}),
   }
 }
 
