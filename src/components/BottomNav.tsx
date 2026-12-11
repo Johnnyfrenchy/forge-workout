@@ -17,9 +17,9 @@ export function BottomNav() {
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`flex-1 py-3 border-t-2 ${tab === t.id ? 'tab-active' : 'border-transparent text-[var(--ink-dim)]'} relative`}
+            className={`nav-tab flex-1 py-3 border-t-2 border-transparent ${tab === t.id ? 'tab-active' : 'text-[var(--ink-dim)]'}`}
           >
-            <div className="font-display text-sm">{t.letter}</div>
+            <div className="nav-letter font-display text-sm">{t.letter}</div>
             <div className="font-mono text-[9px] mt-0.5 tracking-widest">{t.label}</div>
             {t.badge && currentSession && (
               <span className="absolute top-1.5 right-1/3 w-1.5 h-1.5 bg-[var(--accent)] pulse-accent"></span>
