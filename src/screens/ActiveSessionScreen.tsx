@@ -97,7 +97,7 @@ export function ActiveSessionScreen() {
   }
 
   const handleSwap = async (exIdx: number, replacementDef: Exercise) => {
-    const newEntry = buildExerciseEntry(replacementDef, currentSession.style as 'heavy' | 'hyper' || 'hyper', sessions, currentSession.focus || 'upper')
+    const newEntry = buildExerciseEntry(replacementDef, currentSession.style as 'heavy' | 'hyper' || 'hyper', sessions, currentSession.focus || 'upper', currentSession.location === 'home')
     await updateCurrentSession(cs => {
       const next = { ...cs, exercises: [...cs.exercises] }
       next.exercises[exIdx] = { ...newEntry, swapped: true }

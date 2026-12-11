@@ -1,3 +1,5 @@
+import type { Gear, Location } from './gear'
+
 export const STORAGE_KEY = 'forge_workout_v1'
 
 export const SPLITS = {
@@ -34,7 +36,7 @@ export const SPLIT_GROUPS = {
 export type SplitValue = typeof SPLITS[keyof typeof SPLITS]
 export type MuscleGroup = typeof MUSCLE_GROUPS[keyof typeof MUSCLE_GROUPS]
 
-export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight'
+export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band'
 
 export interface Exercise {
   id: string
@@ -43,6 +45,10 @@ export interface Exercise {
   role: 'compound' | 'isolation'
   tier: 'primary' | 'secondary' | 'accessory'
   equipment: Equipment
+  /** Matériel requis à la maison (sinon déduit de `equipment`, cf. gear.ts) */
+  needs?: Gear[]
+  /** Exo réservé au mode Maison */
+  homeOnly?: boolean
 }
 
 export interface ActualSet {
@@ -99,6 +105,7 @@ export interface Session {
   sentiment?: string
   sessionNote?: string
   restOK?: boolean
+  location?: Location
   note?: string | null
   _docId?: string
 }
@@ -109,6 +116,8 @@ export interface Settings {
   adaptiveDeload: boolean
   strictRest: boolean
   machineOnly?: boolean
+  location?: Location        // 'gym' par défaut
+  homeGear?: Gear[]          // matériel dispo à la maison
   createdAt: string
   excludedGroups?: string[]  // Bug modéré #3
 }

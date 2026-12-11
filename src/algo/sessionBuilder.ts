@@ -6,6 +6,13 @@ import { buildExercises } from './exerciseSelector'
 import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, applyOnboardingRamp } from './recovery'
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
+import type { EquipmentContext } from '../data/gear'
+
+export function equipmentContext(settings: Settings): EquipmentContext {
+  return { location: settings.location ?? 'gym', homeGear: settings.homeGear ?? [], machineOnly: settings.machineOnly }
+}
+
+const HOME_SUFFIX = ' · Maison'
 
 export interface SessionOverrides {
   split?: string
@@ -17,16 +24,18 @@ export interface SessionOverrides {
 export function buildNextSession(sessions: Session[], settings: Settings, overrides: SessionOverrides = {}): Session {
   const split = overrides.split || pickSplit(sessions, settings.weeklyTarget, settings)
   const daysSince = daysSinceLastSession(sessions)
+  const ctx = equipmentContext(settings)
+  const home = ctx.location === 'home'
 
   // Bug critique #4 — Maintenance dead-end → propose reprise séance
   if (split === SPLITS.MAINTENANCE) {
-    const repriseExs = buildExercises('full', 'hyper', sessions, [], settings.machineOnly).slice(0, 5)
+    const repriseExs = buildExercises('full', 'hyper', sessions, [], ctx).slice(0, 5)
     const adjusted = applyRecoveryAdjustment(repriseExs, 'medium', daysSince)
     const muscleGroups = [...new Set(adjusted.map(e => e.group))]
     return {
       id: `${new Date().toISOString().slice(0, 10)}_reprise`,
       date: new Date().toISOString(),
-      type: 'Reprise Full Body',
+      type: 'Reprise Full Body' + (home ? HOME_SUFFIX : ''),
       sessionKey: 'FULL_A',
       split: SPLITS.FULL_BODY,
       focus: 'full',
@@ -36,6 +45,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
       exercises: adjusted,
       completed: false,
       restOK: true,
+      location: ctx.location,
       note: '⚠ Fréquence <1.5/sem — reprise progressive. Volume allégé, focus technique.',
     }
   }
@@ -55,7 +65,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     } as any
   }
 
-  let exercises = buildExercises(picked.focus, picked.style, sessions, settings.excludedGroups || [], settings.machineOnly)
+  let exercises = buildExercises(picked.focus, picked.style, sessions, settings.excludedGroups || [], ctx)
 
   // ── Post-processors (ordre intentionnel) ──────────────────────────────────
   // 1. applyOnboardingRamp  → réduit volume/RPE/reps pour les N premières séances
@@ -81,7 +91,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
   return {
     id: `${new Date().toISOString().slice(0, 10)}_${picked.key}`,
     date: new Date().toISOString(),
-    type: picked.name,
+    type: picked.name + (home ? HOME_SUFFIX : ''),
     sessionKey: picked.key,
     split,
     focus: picked.focus,
@@ -91,6 +101,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     exercises,
     completed: false,
     restOK: picked.restOK,
+    location: ctx.location,
     note: picked.restOK ? null : '⚠ Certains groupes <48h de récup',
   }
 }
@@ -101,11 +112,12 @@ export function buildSessionFromType(
   recovery: 'good' | 'medium' | 'poor',
   useDeload: boolean,
   baseSplit: string,
-  machineOnly = false,
+  ctx: EquipmentContext = {},
 ): Session {
   const t = SESSION_TYPES[sessionKey]
+  const home = ctx.location === 'home'
   const daysSince = daysSinceLastSession(sessions)
-  let exs = buildExercises(t.focus, t.style, sessions, [], machineOnly)
+  let exs = buildExercises(t.focus, t.style, sessions, [], ctx)
   const completedCount = sessions.filter(s => s.completed).length
   exs = applyOnboardingRamp(exs, completedCount)
   if (daysSince > 3) {
@@ -116,7 +128,7 @@ export function buildSessionFromType(
   return {
     id: `${new Date().toISOString().slice(0, 10)}_${sessionKey}_${Date.now()}`,
     date: new Date().toISOString(),
-    type: t.name,
+    type: t.name + (home ? HOME_SUFFIX : ''),
     sessionKey,
     split: t.split,
     focus: t.focus,
@@ -126,6 +138,7 @@ export function buildSessionFromType(
     exercises: exs,
     completed: false,
     restOK: true,
+    location: ctx.location ?? 'gym',
     note: null,
   }
 }
