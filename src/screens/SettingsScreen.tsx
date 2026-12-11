@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useApp } from '../hooks/useApp'
 import { STORAGE_KEY } from '../data/constants'
+import { GearPicker } from '../components/GearPicker'
+import { LocationToggle } from '../components/LocationToggle'
 
 export function SettingsScreen() {
   const { settings, updateSettings, sessions, isFirebase } = useApp()
@@ -83,6 +85,18 @@ export function SettingsScreen() {
             className="accent-[var(--accent)] w-5 h-5"
           />
         </label>
+      </div>
+
+      <div className="card p-4 mb-4">
+        <div className="font-display text-sm mb-1">Lieu d'entraînement</div>
+        <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-3">Maison : la séance n'utilise que le matériel coché</div>
+        <LocationToggle />
+        <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mt-4 mb-2">MATÉRIEL À LA MAISON</div>
+        <GearPicker
+          gear={settings.homeGear || []}
+          maxDumbbellKg={settings.homeMaxDumbbellKg}
+          onChange={patch => updateSettings(patch)}
+        />
       </div>
 
       <div className="card p-4 mb-4">

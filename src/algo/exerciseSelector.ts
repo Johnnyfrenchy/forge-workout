@@ -1,9 +1,11 @@
-import { EXERCISES } from '../data/exercises'
+import { ALL_EXERCISES as EXERCISES } from '../data/library'
+import { isAvailable, isUnloaded } from '../data/gear'
+import type { EquipmentContext } from '../data/gear'
 import { computeProgression } from './progression'
 import { restSecondsFor } from './rest'
 import type { Session, ExerciseEntry, LoggedExercise } from '../data/constants'
 
-const TIMED_ISOS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof']
+const TIMED_ISOS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof', 'h_hollow']
 
 const MAIN_GROUPS_BY_FOCUS: Record<string, string[]> = {
   upper: ['Chest', 'Back', 'Shoulders'],
@@ -23,6 +25,48 @@ const GROUPS_BY_FOCUS: Record<string, string[]> = {
   full:  ['Chest', 'Back', 'Quads', 'Hamstrings', 'Shoulders'],
 }
 
+// Tirage vertical / horizontal : la maison garantit les deux à chaque séance dos
+const VERTICAL_PULLS = ['pullup', 'lat_pull', 'pullover', 'h_chinup', 'h_neg_pullup', 'h_band_pull', 'h_db_pullover']
+export function isVerticalPull(id: string): boolean {
+  return VERTICAL_PULLS.includes(id)
+}
+
+/** Haut du range atteint à toutes les séries avec RPE ≤ 8 (≥ 2 reps en réserve). */
+export function toppedRange(lastLog: LoggedExercise | null, repsTarget: string): boolean {
+  if (!lastLog || !lastLog.reps || lastLog.reps.length === 0) return false
+  const high = Number(repsTarget.split('-')[1] ?? repsTarget)
+  return lastLog.reps.every(r => r >= high) && (lastLog.rpe ?? 7) <= 8
+}
+
+/** Un exo est dépassé si une variante plus dure de son échelle a déjà été loggée. */
+function isSuperseded(ex: typeof EXERCISES[0], sessions: Session[]): boolean {
+  let next = ex.harder
+  const seen = new Set<string>()
+  while (next && !seen.has(next)) {
+    seen.add(next)
+    if (findLastExerciseLog(sessions, next)) return true
+    next = EXERCISES.find(e => e.id === next)?.harder
+  }
+  return false
+}
+
+/** Monte d'un cran sur l'échelle de variantes si le haut du range a été atteint. */
+function upgradeIfTopped(
+  ex: typeof EXERCISES[0],
+  sessions: Session[],
+  available: typeof EXERCISES,
+): typeof EXERCISES[0] {
+  if (!ex.harder) return ex
+  const harder = available.find(e => e.id === ex.harder)
+  if (!harder) return ex
+  return toppedRange(findLastExerciseLog(sessions, ex.id), HOME_UNLOADED_REPS) ? harder : ex
+}
+
+// Maison, sans charge : la progression se fait en reps jusqu'à ~25, puis variante plus dure
+export const HOME_UNLOADED_REPS = '8-25'
+// Haut du range quand les haltères sont à leur charge max
+export const HOME_CAPPED_HIGH = 20
+
 export function getGroupsForFocus(focus: string): string[] {
   return GROUPS_BY_FOCUS[focus] || []
 }
@@ -35,7 +79,12 @@ export function pickRotating(
 ): typeof EXERCISES[0] | null {
   if (pool.length === 0) return null
   if (pool.length === 1) return pool[0]
-  const recentSessions = sessions.filter(s => s.completed).slice(-5)
+  // 5 séances les plus récentes : le stockage renvoie les séances du plus récent au plus ancien,
+  // donc on trie explicitement au lieu de se fier à l'ordre du tableau.
+  const recentSessions = sessions
+    .filter(s => s.completed)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5)
   const recentIds = new Set<string>()
   for (const s of recentSessions) {
     for (const ex of (s.exercises || [])) {
@@ -61,7 +110,12 @@ export function buildExerciseEntry(
   style: 'heavy' | 'hyper',
   sessions: Session[],
   focus: string,
+  home = false,
+  maxDumbbellKg?: number,
 ): ExerciseEntry {
+  // Maison : un exo sans charge externe ne peut pas être travaillé en 5-6 reps
+  // → paramètres hyper même les jours Heavy.
+  if (home && style === 'heavy' && isUnloaded(exerciseDef)) style = 'hyper'
   const lastLog = findLastExerciseLog(sessions, exerciseDef.id)
 
   let sets: number, repsTarget: string, restSeconds: number, rpeTarget: number, repUnit: 'reps' | 'sec'
@@ -98,7 +152,29 @@ export function buildExerciseEntry(
     repUnit = 'reps'
   }
 
+  if (home && isUnloaded(exerciseDef) && exerciseDef.group !== 'Core') repsTarget = HOME_UNLOADED_REPS
+
   const progression = computeProgression(lastLog, repsTarget, sets)
+  if (isUnloaded(exerciseDef) && lastLog && !lastLog.weight) {
+    // Poids du corps / élastique : on progresse en reps puis en difficulté, pas en kg
+    progression.suggestedWeight = null
+    progression.note = toppedRange(lastLog, repsTarget)
+      ? 'Haut du range atteint → descente 3-4 s, version unilatérale, élastique plus fort ou sac à dos lesté'
+      : 'Vise +1 à 2 reps par série cette séance'
+  }
+
+  // Maison : plafond de charge des haltères → au plafond, on progresse en reps (jusqu'à 20)
+  if (home && maxDumbbellKg && exerciseDef.equipment === 'dumbbell') {
+    if (lastLog?.weight != null && lastLog.weight >= maxDumbbellKg) {
+      repsTarget = `${repsTarget.split('-')[0]}-${HOME_CAPPED_HIGH}`
+      progression.suggestedWeight = maxDumbbellKg
+      progression.note = toppedRange(lastLog, repsTarget)
+        ? `Haltères au max (${maxDumbbellKg} kg) et ${HOME_CAPPED_HIGH} reps atteintes → descente 3-4 s, pause en bas ou unilatéral`
+        : `Haltères au max (${maxDumbbellKg} kg) → vise +1 à 2 reps par série`
+    } else if (progression.suggestedWeight != null && progression.suggestedWeight > maxDumbbellKg) {
+      progression.suggestedWeight = maxDumbbellKg
+    }
+  }
 
   return {
     id: exerciseDef.id,
@@ -129,14 +205,30 @@ export function buildExercises(
   style: 'heavy' | 'hyper',
   sessions: Session[],
   excludedGroups: string[] = [],
-  machineOnly = false,
+  ctx: EquipmentContext = {},
 ): ExerciseEntry[] {
+  const home = ctx.location === 'home'
+  const machineOnly = !home && (ctx.machineOnly ?? false)
+  const available = EXERCISES.filter(e => isAvailable(e, ctx))
+    .filter(e => !home || !isSuperseded(e, sessions))
+  // Échelles de variantes : un cran n'est proposé qu'une fois le cran précédent validé
+  const locked = new Set(
+    home
+      ? available.filter(e => e.harder).map(e => e.harder as string)
+          .filter(id => !findLastExerciseLog(sessions, id))
+      : [],
+  )
+  const pick = (ex: typeof EXERCISES[0] | null) => (ex && home ? upgradeIfTopped(ex, sessions, available) : ex)
   const groups = getGroupsForFocus(focus).filter(g => !excludedGroups.includes(g))
   const mainGroups = (MAIN_GROUPS_BY_FOCUS[focus] || []).filter(g => !excludedGroups.includes(g))
   const result: ExerciseEntry[] = []
 
   for (const group of groups) {
-    let pool = EXERCISES.filter(e => e.group === group)
+    let pool = available.filter(e => e.group === group && !locked.has(e.id))
+    if (home) {
+      // Maison : privilégier les exos chargés (haltères, KB, barre) avant le poids du corps
+      pool = [...pool.filter(e => !isUnloaded(e)), ...pool.filter(e => isUnloaded(e))]
+    }
     if (machineOnly) {
       const safe = pool.filter(e => e.equipment !== 'barbell')
       if (safe.length > 0) pool = safe
@@ -145,30 +237,44 @@ export function buildExercises(
 
     const byTier = (t: string) => pool.filter(e => e.tier === t)
 
-    if (style === 'heavy') {
+    if (home && group === 'Back') {
+      // Maison : un tirage vertical (prioritaire) + un tirage horizontal
+      const comp = pool.filter(e => e.role === 'compound')
+      const vPool = comp.filter(e => isVerticalPull(e.id))
+      const hPool = comp.filter(e => !isVerticalPull(e.id))
+      const v = pick(pickRotating(vPool, group, sessions, 'primary') ?? pickRotating(vPool, group, sessions, 'secondary'))
+      const h = pick(pickRotating(hPool, group, sessions, 'primary') ?? pickRotating(hPool, group, sessions, 'secondary'))
+      for (const ex of [v, h]) if (ex) result.push(buildExerciseEntry(ex, style, sessions, focus, home, ctx.maxDumbbellKg))
+      if (!v && !h) {
+        const any = pick(pickRotating(pool, group, sessions, 'accessory'))
+        if (any) result.push(buildExerciseEntry(any, style, sessions, focus, home, ctx.maxDumbbellKg))
+      }
+    } else if (style === 'heavy' || home) {
+      // Maison : toujours un polyarticulaire en premier (garantit squat, hinge, poussées H/V)
       const first = pickRotating(byTier('primary'), group, sessions, 'primary')
                  ?? pickRotating(byTier('secondary'), group, sessions, 'secondary')
                  ?? pickRotating(byTier('accessory'), group, sessions, 'accessory')
-      if (first) result.push(buildExerciseEntry(first, style, sessions, focus))
+      const firstPick = pick(first)
+      if (firstPick) result.push(buildExerciseEntry(firstPick, style, sessions, focus, home, ctx.maxDumbbellKg))
 
       if (mainGroups.includes(group)) {
         const candidates = [
-          ...byTier('secondary').filter(e => e.id !== first?.id),
-          ...byTier('accessory').filter(e => e.id !== first?.id),
+          ...byTier('secondary').filter(e => e.id !== first?.id && e.id !== firstPick?.id),
+          ...byTier('accessory').filter(e => e.id !== first?.id && e.id !== firstPick?.id),
         ]
         if (candidates.length > 0) {
-          const second = pickRotating(candidates, group, sessions, 'secondary')
-          if (second) result.push(buildExerciseEntry(second, style, sessions, focus))
+          const second = pick(pickRotating(candidates, group, sessions, 'secondary'))
+          if (second) result.push(buildExerciseEntry(second, style, sessions, focus, home, ctx.maxDumbbellKg))
         }
       }
     } else {
       const secondary = pickRotating(byTier('secondary'), group, sessions, 'secondary')
       const accessory  = pickRotating(byTier('accessory'), group, sessions, 'accessory')
-      if (secondary) result.push(buildExerciseEntry(secondary, style, sessions, focus))
-      if (accessory && accessory.id !== secondary?.id) result.push(buildExerciseEntry(accessory, style, sessions, focus))
+      if (secondary) result.push(buildExerciseEntry(secondary, style, sessions, focus, home, ctx.maxDumbbellKg))
+      if (accessory && accessory.id !== secondary?.id) result.push(buildExerciseEntry(accessory, style, sessions, focus, home, ctx.maxDumbbellKg))
       if (!secondary && !accessory) {
         const primary = pickRotating(byTier('primary'), group, sessions, 'primary')
-        if (primary) result.push(buildExerciseEntry(primary, style, sessions, focus))
+        if (primary) result.push(buildExerciseEntry(primary, style, sessions, focus, home, ctx.maxDumbbellKg))
       }
     }
   }
@@ -177,10 +283,10 @@ export function buildExercises(
   const capped = result.slice(0, maxExos)
 
   // Core finisher
-  const corePool = EXERCISES.filter(e => e.group === 'Core')
+  const corePool = available.filter(e => e.group === 'Core' && !locked.has(e.id))
   // Tier core unique : rotation sur tout le pool, indépendante du style
   const coreEx = pickRotating(corePool, 'Core', sessions, 'core') ?? corePool[0]
-  if (coreEx) capped.push(buildExerciseEntry(coreEx, 'hyper', sessions, focus))
+  if (coreEx) capped.push(buildExerciseEntry(coreEx, 'hyper', sessions, focus, home, ctx.maxDumbbellKg))
 
   return capped
 }

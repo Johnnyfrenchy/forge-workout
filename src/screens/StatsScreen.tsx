@@ -1,7 +1,7 @@
 import { useApp } from '../hooks/useApp'
 import { computeFrequency } from '../algo/frequency'
 import { groupFrequencyMap } from '../algo/sessionPicker'
-import { groupSessionsByWeek, weekVolume } from '../algo/deload'
+import { groupSessionsByWeek, weekVolume, isoWeekKey } from '../algo/deload'
 import { KpiCard } from '../components/KpiCard'
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip,
@@ -31,14 +31,7 @@ export function StatsScreen() {
     for (let i = 11; i >= 0; i--) {
       const d = new Date(now)
       d.setDate(d.getDate() - i * 7)
-      const year = d.getFullYear()
-      // ISO week number
-      const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
-      const dayNum = tmp.getUTCDay() || 7
-      tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum)
-      const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1))
-      const wk = Math.ceil((((tmp.getTime() - yearStart.getTime()) / 86400000) + 1) / 7)
-      const key = `${tmp.getUTCFullYear()}-W${wk}`
+      const key = isoWeekKey(d)
       const wSessions = byWeek[key] || []
       result.push({ key, sessions: wSessions.length, volume: weekVolume(wSessions) })
     }

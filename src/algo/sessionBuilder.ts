@@ -6,6 +6,14 @@ import { buildExercises } from './exerciseSelector'
 import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, applyTrainingRamp } from './recovery'
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
+import type { EquipmentContext } from '../data/gear'
+import { availableExercises } from '../data/library'
+
+export function equipmentContext(settings: Settings): EquipmentContext {
+  return { location: settings.location ?? 'gym', homeGear: settings.homeGear ?? [], machineOnly: settings.machineOnly, maxDumbbellKg: settings.homeMaxDumbbellKg }
+}
+
+const HOME_SUFFIX = ' · Maison'
 
 export interface SessionOverrides {
   split?: string
@@ -17,16 +25,18 @@ export interface SessionOverrides {
 export function buildNextSession(sessions: Session[], settings: Settings, overrides: SessionOverrides = {}): Session {
   const split = overrides.split || pickSplit(sessions, settings.weeklyTarget, settings)
   const daysSince = daysSinceLastSession(sessions)
+  const ctx = equipmentContext(settings)
+  const home = ctx.location === 'home'
 
   // Bug critique #4 — Maintenance dead-end → propose reprise séance
   if (split === SPLITS.MAINTENANCE) {
-    const repriseExs = buildExercises('full', 'hyper', sessions, [], settings.machineOnly).slice(0, 5)
+    const repriseExs = buildExercises('full', 'hyper', sessions, settings.excludedGroups || [], ctx).slice(0, 5)
     const adjusted = applyRecoveryAdjustment(repriseExs, 'medium', daysSince)
     const muscleGroups = [...new Set(adjusted.map(e => e.group))]
     return {
-      id: `${new Date().toISOString().slice(0, 10)}_reprise`,
+      id: `${new Date().toISOString().slice(0, 10)}_reprise_${Date.now()}`,
       date: new Date().toISOString(),
-      type: 'Reprise Full Body',
+      type: 'Reprise Full Body' + (home ? HOME_SUFFIX : ''),
       sessionKey: 'FULL_A',
       split: SPLITS.FULL_BODY,
       focus: 'full',
@@ -36,6 +46,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
       exercises: adjusted,
       completed: false,
       restOK: true,
+      location: ctx.location,
       note: '⚠ Fréquence <1.5/sem — reprise progressive. Volume allégé, focus technique.',
     }
   }
@@ -55,13 +66,13 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     } as any
   }
 
-  let exercises = buildExercises(picked.focus, picked.style, sessions, settings.excludedGroups || [], settings.machineOnly)
+  let exercises = buildExercises(picked.focus, picked.style, sessions, settings.excludedGroups || [], ctx)
 
   // ── Post-processors (ordre intentionnel) ──────────────────────────────────
   // 1. applyTrainingRamp    → rampe onboarding (12 premières séances) ou reprise après pause ≥ 14 j
   // 2. applyRecoveryAdjustment → ajuste selon fatigue accumulée
   // 3. applyDeloadAdjustment   → semaines de décharge
-  exercises = applyTrainingRamp(exercises, sessions)
+  exercises = applyTrainingRamp(exercises, sessions, undefined, availableExercises(ctx))
 
   const recovery = overrides.recovery || 'good'
 
@@ -78,9 +89,10 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
   const plannedVolume = exercises.reduce((sum, e) => sum + e.sets, 0)
 
   return {
-    id: `${new Date().toISOString().slice(0, 10)}_${picked.key}`,
+    // Date.now() : deux séances du même type le même jour ne doivent pas s'écraser
+    id: `${new Date().toISOString().slice(0, 10)}_${picked.key}_${Date.now()}`,
     date: new Date().toISOString(),
-    type: picked.name,
+    type: picked.name + (home ? HOME_SUFFIX : ''),
     sessionKey: picked.key,
     split,
     focus: picked.focus,
@@ -90,6 +102,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     exercises,
     completed: false,
     restOK: picked.restOK,
+    location: ctx.location,
     note: picked.restOK ? null : '⚠ Certains groupes <48h de récup',
   }
 }
@@ -100,12 +113,14 @@ export function buildSessionFromType(
   recovery: 'good' | 'medium' | 'poor',
   useDeload: boolean,
   baseSplit: string,
-  machineOnly = false,
+  ctx: EquipmentContext = {},
+  excludedGroups: string[] = [],
 ): Session {
   const t = SESSION_TYPES[sessionKey]
+  const home = ctx.location === 'home'
   const daysSince = daysSinceLastSession(sessions)
-  let exs = buildExercises(t.focus, t.style, sessions, [], machineOnly)
-  exs = applyTrainingRamp(exs, sessions)
+  let exs = buildExercises(t.focus, t.style, sessions, excludedGroups, ctx)
+  exs = applyTrainingRamp(exs, sessions, undefined, availableExercises(ctx))
   if (daysSince > 3) {
     exs = applyRecoveryAdjustment(exs, recovery, daysSince)
   }
@@ -114,7 +129,7 @@ export function buildSessionFromType(
   return {
     id: `${new Date().toISOString().slice(0, 10)}_${sessionKey}_${Date.now()}`,
     date: new Date().toISOString(),
-    type: t.name,
+    type: t.name + (home ? HOME_SUFFIX : ''),
     sessionKey,
     split: t.split,
     focus: t.focus,
@@ -124,6 +139,7 @@ export function buildSessionFromType(
     exercises: exs,
     completed: false,
     restOK: true,
+    location: ctx.location ?? 'gym',
     note: null,
   }
 }

@@ -1,0 +1,190 @@
+import { describe, it, expect } from 'vitest'
+import { buildExercises } from '../../src/algo/exerciseSelector'
+import { buildNextSession, buildSessionFromType } from '../../src/algo/sessionBuilder'
+import { ALL_EXERCISES } from '../../src/data/library'
+import { isAvailable, requiredGear } from '../../src/data/gear'
+import type { Gear } from '../../src/data/gear'
+import { DEFAULT_SETTINGS } from '../helpers'
+
+const FOCUSES = ['upper', 'lower', 'push', 'pull', 'legs', 'full']
+const byId = (id: string) => ALL_EXERCISES.find(e => e.id === id)!
+
+function assertAllOwned(ids: string[], gear: Gear[]) {
+  for (const id of ids) {
+    const needs = requiredGear(byId(id))
+    expect(needs, id).not.toBeNull()
+    for (const g of needs!) expect(gear, `${id} needs ${g}`).toContain(g)
+  }
+}
+
+describe('mode maison', () => {
+  it('salle : aucun exo homeOnly programmé', () => {
+    for (const focus of FOCUSES) {
+      for (const style of ['heavy', 'hyper'] as const) {
+        const exs = buildExercises(focus, style, [], [], { location: 'gym' })
+        expect(exs.some(e => byId(e.id).homeOnly)).toBe(false)
+      }
+    }
+  })
+
+  it('maison sans matériel : uniquement poids du corps', () => {
+    for (const focus of FOCUSES) {
+      for (const style of ['heavy', 'hyper'] as const) {
+        const exs = buildExercises(focus, style, [], [], { location: 'home', homeGear: [] })
+        expect(exs.length).toBeGreaterThan(0)
+        for (const e of exs) expect(requiredGear(byId(e.id)), e.id).toEqual([])
+      }
+    }
+  })
+
+  it('maison : ne programme que le matériel coché', () => {
+    const gear: Gear[] = ['dumbbell', 'band', 'pullup_bar']
+    for (const focus of FOCUSES) {
+      for (const style of ['heavy', 'hyper'] as const) {
+        const exs = buildExercises(focus, style, [], [], { location: 'home', homeGear: gear })
+        assertAllOwned(exs.map(e => e.id), gear)
+        expect(exs.some(e => e.equipment === 'machine' || e.equipment === 'cable')).toBe(false)
+      }
+    }
+  })
+
+  it('maison : chaque split couvre ses groupes principaux avec haltères seules', () => {
+    const exs = buildExercises('full', 'hyper', [], [], { location: 'home', homeGear: ['dumbbell'] })
+    const groups = new Set(exs.map(e => e.group))
+    for (const g of ['Chest', 'Back', 'Quads', 'Hamstrings', 'Shoulders', 'Core']) expect(groups.has(g), g).toBe(true)
+  })
+
+  it('maison heavy : exos sans charge passent en rep range hyper', () => {
+    const exs = buildExercises('push', 'heavy', [], [], { location: 'home', homeGear: [] })
+    for (const e of exs.filter(x => x.group !== 'Core')) {
+      expect(e.repsTarget).not.toBe('5-6')
+      expect(e.repsTarget).not.toBe('6-8')
+    }
+  })
+
+  it('banc requis pour le développé couché haltères', () => {
+    expect(isAvailable(byId('db_bench'), { location: 'home', homeGear: ['dumbbell'] })).toBe(false)
+    expect(isAvailable(byId('db_bench'), { location: 'home', homeGear: ['dumbbell', 'bench'] })).toBe(true)
+  })
+
+  it('buildNextSession marque la séance maison', () => {
+    const s = buildNextSession([], { ...DEFAULT_SETTINGS, location: 'home', homeGear: ['dumbbell'] })
+    expect(s.location).toBe('home')
+    expect(s.type).toContain('Maison')
+    const g = buildNextSession([], DEFAULT_SETTINGS)
+    expect(g.location).toBe('gym')
+    expect(g.type).not.toContain('Maison')
+  })
+
+  it('buildSessionFromType respecte le contexte maison', () => {
+    const s = buildSessionFromType('LEGS_POWER', [], 'good', false, '', { location: 'home', homeGear: ['kettlebell'] })
+    assertAllOwned(s.exercises.map(e => e.id), ['kettlebell'])
+  })
+})
+
+import { makeSession, makeLoggedEx, daysAgoISO } from '../helpers'
+import { isVerticalPull, HOME_UNLOADED_REPS } from '../../src/algo/exerciseSelector'
+
+describe('mode maison — progression et patrons', () => {
+  const bw = { location: 'home' as const, homeGear: [] as Gear[] }
+
+  it('sans charge : rep range étendu jusqu\'à 25', () => {
+    const exs = buildExercises('push', 'hyper', [], [], bw)
+    const pushup = exs.find(e => e.group === 'Chest')!
+    expect(pushup.repsTarget).toBe(HOME_UNLOADED_REPS)
+  })
+
+  it('débutant : commence en bas de l\'échelle (pompes genoux)', () => {
+    const exs = buildExercises('push', 'heavy', [], [], bw)
+    expect(exs[0].id).toBe('h_knee_pushup')
+    expect(exs.some(e => e.id === 'h_pushup')).toBe(false)
+  })
+
+  it('haut du range atteint → variante plus dure', () => {
+    const sessions = [makeSession({
+      date: daysAgoISO(3),
+      loggedExercises: [makeLoggedEx({ id: 'h_knee_pushup', name: 'Knee Push-up', group: 'Chest', weight: null, reps: [25, 25, 25], rpe: 7.5 })],
+    })]
+    const exs = buildExercises('push', 'heavy', sessions, [], bw)
+    expect(exs[0].id).toBe('h_pushup')
+  })
+
+  it('pas encore au top → reste sur la variante', () => {
+    const sessions = [makeSession({
+      date: daysAgoISO(3),
+      loggedExercises: [makeLoggedEx({ id: 'h_knee_pushup', name: 'Knee Push-up', group: 'Chest', weight: null, reps: [20, 18, 15], rpe: 8 })],
+    })]
+    const exs = buildExercises('push', 'heavy', sessions, [], bw)
+    expect(exs[0].id).toBe('h_knee_pushup')
+  })
+
+  it('variante plus dure déjà faite → ne redescend pas', () => {
+    const sessions = [makeSession({
+      date: daysAgoISO(3),
+      loggedExercises: [makeLoggedEx({ id: 'h_pushup', name: 'Push-up', group: 'Chest', weight: null, reps: [12, 10, 10], rpe: 8 })],
+    })]
+    const exs = buildExercises('push', 'heavy', sessions, [], bw)
+    expect(exs.some(e => e.id === 'h_knee_pushup')).toBe(false)
+  })
+
+  it('séance dos maison : tirage vertical + horizontal', () => {
+    for (const gear of [['pullup_bar'], ['band'], ['dumbbell', 'pullup_bar']] as Gear[][]) {
+      for (const style of ['heavy', 'hyper'] as const) {
+        const back = buildExercises('pull', style, [], [], { location: 'home', homeGear: gear }).filter(e => e.group === 'Back')
+        expect(back.some(e => isVerticalPull(e.id)), gear.join()).toBe(true)
+        expect(back.some(e => !isVerticalPull(e.id)), gear.join()).toBe(true)
+      }
+    }
+  })
+
+  it('full body maison couvre les 6 patrons, même en Hyper', () => {
+    for (const style of ['heavy', 'hyper'] as const) {
+      const exs = buildExercises('full', style, [], [], { location: 'home', homeGear: ['dumbbell', 'band'] })
+      const has = (g: string) => exs.some(e => e.group === g && e.role === 'compound')
+      for (const g of ['Quads', 'Hamstrings', 'Chest', 'Shoulders']) expect(has(g), `${style} ${g}`).toBe(true)
+      const back = exs.filter(e => e.group === 'Back')
+      expect(back.some(e => isVerticalPull(e.id))).toBe(true)
+      expect(back.some(e => !isVerticalPull(e.id))).toBe(true)
+    }
+  })
+})
+
+describe('mode maison — charge max haltères', () => {
+  const ctx = { location: 'home' as const, homeGear: ['dumbbell'] as Gear[], maxDumbbellKg: 20 }
+  const log = (weight: number, reps: number[]) => [makeSession({
+    date: daysAgoISO(3),
+    loggedExercises: [makeLoggedEx({ id: 'h_goblet', name: 'Goblet Squat', group: 'Quads', weight, reps, rpe: 7.5 })],
+  })]
+
+  it('ne suggère jamais plus que la charge max', () => {
+    const goblet = buildExercises('legs', 'hyper', log(20, [15, 15, 15]), [], ctx).find(e => e.id === 'h_goblet')!
+    expect(goblet.suggestedWeight).toBe(20)
+  })
+
+  it('au plafond : range étendu à 20 reps', () => {
+    const goblet = buildExercises('legs', 'heavy', log(20, [8, 8, 8]), [], ctx).find(e => e.id === 'h_goblet')!
+    expect(goblet.repsTarget.endsWith('-20')).toBe(true)
+    expect(goblet.progressionNote).toContain('max')
+  })
+
+  it('sous le plafond : progression normale', () => {
+    const goblet = buildExercises('legs', 'heavy', log(12, [6, 6, 6, 6]), [], ctx).find(e => e.id === 'h_goblet')!
+    expect(goblet.repsTarget).toBe('5-6')
+    expect(goblet.suggestedWeight).toBeLessThanOrEqual(20)
+  })
+})
+
+describe('mode maison — rampe séances 1-6', () => {
+  it('pas de machine en remplacement des tractions/dips lestés', () => {
+    const settings = { ...DEFAULT_SETTINGS, location: 'home' as const, homeGear: ['pullup_bar', 'dip_bars', 'dumbbell', 'band'] as Gear[] }
+    for (const key of ['UPPER_HEAVY', 'PULL_HEAVY', 'PUSH_HEAVY', 'FULL_A']) {
+      const s = buildSessionFromType(key, [], 'good', false, '', { location: 'home', homeGear: settings.homeGear })
+      for (const e of s.exercises) {
+        expect(['machine', 'cable'], `${key} ${e.id}`).not.toContain(e.equipment)
+        expect(['pullup', 'dip'], `${key} ${e.id}`).not.toContain(e.id)
+      }
+    }
+    const next = buildNextSession([], settings)
+    for (const e of next.exercises) expect(['machine', 'cable']).not.toContain(e.equipment)
+  })
+})
