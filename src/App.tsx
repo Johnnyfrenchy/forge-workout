@@ -25,7 +25,7 @@ function AppRoot() {
     <AppContext.Provider value={state}>
       <div className="min-h-screen bg-grid">
         <Header />
-        <main className="relative z-10">
+        <main key={state.tab} className="relative z-10 anim-screen">
           {state.tab === 'today'    && <TodayScreen />}
           {state.tab === 'active'   && <ActiveSessionScreen />}
           {state.tab === 'history'  && <HistoryScreen />}
