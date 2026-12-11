@@ -79,7 +79,12 @@ export function pickRotating(
 ): typeof EXERCISES[0] | null {
   if (pool.length === 0) return null
   if (pool.length === 1) return pool[0]
-  const recentSessions = sessions.filter(s => s.completed).slice(-5)
+  // 5 séances les plus récentes : le stockage renvoie les séances du plus récent au plus ancien,
+  // donc on trie explicitement au lieu de se fier à l'ordre du tableau.
+  const recentSessions = sessions
+    .filter(s => s.completed)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5)
   const recentIds = new Set<string>()
   for (const s of recentSessions) {
     for (const ex of (s.exercises || [])) {
