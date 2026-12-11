@@ -86,8 +86,8 @@ export function pickNextSessionType(sessions: Session[], split: string): ScoredS
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
   const last = completed[0]
-  const lastStyle = last?.type || null
-  const lastFocus = last ? deriveFocus(last) : null
+  const lastStyle = last?.style || null
+  const lastFocus = last ? (last.focus ?? deriveFocus(last)) : null
   const lastAvgRpe = sessionAvgRpe(last)
   const lastHighRpe = lastAvgRpe !== null && lastAvgRpe >= 9
 
@@ -108,6 +108,9 @@ export function pickNextSessionType(sessions: Session[], split: string): ScoredS
     const sameFocusSameStyle = lastFocus === c.focus && lastStyle === c.style
     const sameFocusDiffStyle = lastFocus === c.focus && lastStyle !== c.style
     const alternationBonus = sameFocusSameStyle ? -10 : sameFocusDiffStyle ? 2 : 12
+    // Alternance Heavy/Hyper par focus : l'inverse du style de la dernière séance de ce focus
+    const lastOfFocus = completed.find(s => (s.focus ?? deriveFocus(s)) === c.focus)
+    const styleRotation = !lastOfFocus?.style ? 0 : lastOfFocus.style === c.style ? -5 : 5
 
     // RPE fatigue penalty — if last session was brutal on same focus, back off
     const rpeFatiguePenalty = lastHighRpe && lastFocus === c.focus ? -20 : 0
@@ -118,6 +121,9 @@ export function pickNextSessionType(sessions: Session[], split: string): ScoredS
     if (!restOK) score -= 1000
     score -= avgFreq * 2
     score += alternationBonus
+    score += styleRotation
+    // Focus le moins récemment travaillé d'abord (évite une semaine sans jambes en PPL)
+    score += Math.min(minHours, 168) / 8
     score += rpeFatiguePenalty
     score += rpeAlternationReward
 

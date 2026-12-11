@@ -3,6 +3,7 @@ import { isAvailable, isUnloaded, HOME_REPS_OVERRIDES } from '../data/gear'
 import type { EquipmentContext, Location } from '../data/gear'
 import { computeProgression } from './progression'
 import { restSecondsFor } from './rest'
+import { capSessionVolume, rollingWeekVolume } from './volume'
 import type { Session, ExerciseEntry, LoggedExercise } from '../data/constants'
 
 const TIMED_ISOS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof', 'h_hollow']
@@ -222,6 +223,7 @@ export function buildExercises(
   sessions: Session[],
   excludedGroups: string[] = [],
   ctx: EquipmentContext = {},
+  volumeCap?: number,
 ): ExerciseEntry[] {
   const home = ctx.location === 'home'
   const machineOnly = !home && (ctx.machineOnly ?? false)
@@ -303,7 +305,8 @@ export function buildExercises(
   }
 
   const maxExos = focus === 'full' ? 8 : (focus === 'lower' || focus === 'legs') ? 7 : 8
-  const capped = result.slice(0, maxExos)
+  // Plafond de volume par muscle (comptage fractionnaire), puis nombre d'exos
+  const capped = capSessionVolume(result, volumeCap, rollingWeekVolume(sessions)).slice(0, maxExos)
 
   // Core finisher
   const corePool = available.filter(e => e.group === 'Core' && !locked.has(e.id))
