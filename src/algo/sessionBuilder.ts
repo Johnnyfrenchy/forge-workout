@@ -1,8 +1,9 @@
 import { SPLITS } from '../data/constants'
 import { SESSION_TYPES } from '../data/sessionTypes'
-import { pickSplit } from './frequency'
-import { pickNextSessionType } from './sessionPicker'
-import { buildExercises } from './exerciseSelector'
+import { pickSplit, effectiveFrequency } from './frequency'
+import { sessionVolumeCap } from './volume'
+import { pickNextSessionType, hoursSinceGroupTrained } from './sessionPicker'
+import { buildExercises, getGroupsForFocus } from './exerciseSelector'
 import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, applyTrainingRamp } from './recovery'
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
@@ -71,7 +72,26 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     } as any
   }
 
-  let exercises = buildExercises(picked.focus, picked.style, sessions, settings.excludedGroups || [], ctx)
+  // Repos 48 h strict : si aucun type de séance n'est entièrement reposé, on retire
+  // les groupes travaillés il y a moins de 48 h au lieu de les reprogrammer.
+  const tired = !picked.restOK && settings.strictRest
+    ? getGroupsForFocus(picked.focus).filter(g => hoursSinceGroupTrained(sessions, g) < 48)
+    : []
+  const volumeCap = sessionVolumeCap(split, effectiveFrequency(sessions, settings.weeklyTarget))
+  let exercises = buildExercises(picked.focus, picked.style, sessions, [...(settings.excludedGroups || []), ...tired], ctx, volumeCap)
+  if (tired.length && !exercises.some(e => e.group !== 'Core')) {
+    return {
+      id: `${new Date().toISOString().slice(0, 10)}_rest`,
+      date: new Date().toISOString(),
+      type: 'rest',
+      name: 'Repos',
+      split,
+      muscleGroups: [],
+      exercises: [],
+      completed: false,
+      note: 'Tous les groupes sont en récupération (<48h). Repos recommandé.',
+    } as any
+  }
 
   // ── Post-processors (ordre intentionnel) ──────────────────────────────────
   // 1. applyTrainingRamp    → rampe onboarding (12 premières séances) ou reprise après pause ≥ 14 j
@@ -112,7 +132,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     restOK: picked.restOK,
     location: ctx.location,
     ...(overrides.checkIn ? { checkIn: overrides.checkIn } : {}),
-    note: picked.restOK ? null : '⚠ Certains groupes <48h de récup',
+    note: picked.restOK ? null : tired.length ? `⚠ Récup < 48 h : ${tired.join(', ')} retirés de la séance` : '⚠ Certains groupes <48h de récup',
   }
 }
 

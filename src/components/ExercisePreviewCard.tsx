@@ -7,8 +7,9 @@ export function ExercisePreviewCard({ ex, idx }: { ex: ExerciseEntry; idx: numbe
       <div className="flex-1 min-w-0">
         <div className="font-display text-sm truncate">{ex.name}</div>
         <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">
-          {ex.sets}×{ex.repsTarget} · RPE {ex.rpeTarget} · REST {Math.round(ex.restSeconds / 60)}′{ex.restSeconds % 60 ? String(ex.restSeconds % 60).padStart(2, '0') : ''}
+          {ex.sets}×{ex.repsTarget} · RPE {ex.rpeTarget} · REST {Math.floor(ex.restSeconds / 60)}′{ex.restSeconds % 60 ? String(ex.restSeconds % 60).padStart(2, '0') : ''}
         </div>
+        {ex.cue && <div className="font-mono text-[10px] text-[var(--accent)] mt-0.5">↳ {ex.cue}</div>}
       </div>
       <div className="text-right">
         {ex.suggestedWeight ? (
