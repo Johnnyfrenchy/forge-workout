@@ -10,7 +10,7 @@ export const en: Messages = {
   'common.home': 'HOME',
   'common.gym': 'GYM',
   'common.confirmation': '! CONFIRMATION',
-  'common.loading': 'LOADING PROTOCOL...',
+  'common.loading': 'LOADING PROTOCOL',
 
   // ── Navigation / status bar ───────────────────────────────────────────────
   'nav.today': 'TODAY',
@@ -101,15 +101,6 @@ export const en: Messages = {
   'today.abandonTitle': 'Abandon this session?',
   'today.abandonBody': 'Nothing will be saved to your history.',
   'today.abandonConfirm': 'ABANDON',
-  'today.pauseDetected': 'BREAK DETECTED',
-  'today.daysSince': p => `${p.days} days since your last session.`,
-  'today.howRecovery': 'How is your recovery?',
-  'today.rec.good': 'Great',
-  'today.rec.goodSub': 'No volume reduction',
-  'today.rec.medium': 'Meh',
-  'today.rec.mediumSub': 'Volume -20%, lighter accessories',
-  'today.rec.poor': 'Rough',
-  'today.rec.poorSub': 'Volume -30%, technique focus',
   'today.rest': 'REST',
   'today.restTitle': 'Recovery',
   'today.protocol': p => `PROTOCOL / ${p.split}`,
@@ -169,7 +160,7 @@ export const en: Messages = {
   'live.abandonBody': 'No data will be saved.',
 
   'ex.swapBadge': 'SWAP',
-  'ex.summary': p => `${p.done}/${p.sets} sets · ${p.sets}×${p.reps} · RPE ${p.rpe}`,
+  'ex.summary': p => `/${p.sets} sets · ${p.sets}×${p.reps} · RPE ${p.rpe}`,
   'ex.lastTime': 'Last time:',
   'ex.replace': '⇄ REPLACE',
   'ex.skip': '→ SKIP',
@@ -224,6 +215,7 @@ export const en: Messages = {
   'session.restName': 'Rest',
   'session.lowFreqNote': '⚠ Frequency <1.5/wk — gradual return. Lighter volume, technique focus.',
   'session.allRecovering': 'All groups are still recovering (<48h). Rest recommended.',
+  'session.tiredRemoved': p => `⚠ Recovery < 48 h: ${p.groups} removed from the session`,
   'session.someRecovering': '⚠ Some groups have <48h of recovery',
 
   // ── Algorithm: progression ────────────────────────────────────────────────
@@ -250,4 +242,45 @@ export const en: Messages = {
     'near-nominal parameters',
   ][p.phase] ?? '',
   'ramp.setsInstead': p => `${p.sets} sets instead of ${p.orig}`,
+
+  // ── Pre-session check-in ──────────────────────────────────────────────────
+  'checkin.title': 'CHECK-IN',
+  'checkin.heading': 'Before you start',
+  'checkin.pauseDays': p => `${p.days} days since your last session`,
+  'checkin.location': 'LOCATION',
+  'checkin.energy': 'ENERGY',
+  'checkin.energyLow': 'LOW',
+  'checkin.energyLowSub': 'RPE -1, volume -25%',
+  'checkin.energyOk': 'OK',
+  'checkin.energyHigh': 'FULL',
+  'checkin.planned': 'Planned session',
+  'checkin.time': 'TIME AVAILABLE',
+  'checkin.generate': '→ GENERATE SESSION',
+  'checkin.skip': 'SKIP',
+  'checkin.sumLow': 'LOW ENERGY',
+  'checkin.sumOk': 'ENERGY OK',
+  'checkin.sumHigh': 'FULL ENERGY',
+  'checkin.noLimit': 'NO LIMIT',
+  'checkin.skipped': 'CHECK-IN SKIPPED',
+  'checkin.edit': 'EDIT →',
+  'checkin.lowEnergyNote': '🔋 Low energy',
+  'checkin.timeNote': p => `⏱ ${p.minutes} min format`,
+
+  // ── Sounds ────────────────────────────────────────────────────────────────
+  'snd.title': 'Sounds',
+  'snd.iosHint': 'iOS: app open, screen on, silent mode off',
+  'snd.restBeeps': 'Rest beeps',
+  'snd.restBeepsHint': '3-2-1 countdown and end signal',
+  'snd.volume': 'Volume',
+  'snd.test': 'TEST',
+  'snd.metronome': 'Tempo metronome',
+  'snd.metronomeHint': 'TEMPO button on the current exercise · low = lowering, high = lifting',
+  'ex.tempoStart': '▶ TEMPO',
+  'ex.tempoStop': '■ STOP TEMPO',
+
+  // ── Exercise animations / cues ────────────────────────────────────────────
+  'anim.aria': 'Movement animation',
+  'cue.h_archer': 'Reps per side',
+  'cue.h_neg_pullup': '3-5 s lowering',
+  'cue.h_nordic': 'Lower as slowly as possible',
 }

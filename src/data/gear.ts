@@ -70,12 +70,21 @@ export interface EquipmentContext {
 }
 
 /** L'exo est-il programmable dans ce contexte (salle ou maison + matériel) ? */
+// Exos salle remplacés à la maison par une échelle dédiée (négatives → chin-up)
+const GYM_ONLY = ['pullup']
+
 export function isAvailable(ex: Exercise, ctx: EquipmentContext): boolean {
   if (ctx.location !== 'home') return !ex.homeOnly
+  if (GYM_ONLY.includes(ex.id)) return false
   const needs = requiredGear(ex)
   if (!needs) return false
   const owned = ctx.homeGear ?? []
   return needs.every(g => owned.includes(g))
+}
+
+/** Fourchettes maison pour les exos salle au poids du corps (sans lest à la maison). */
+export const HOME_REPS_OVERRIDES: Record<string, string> = {
+  dip:    '6-15',
 }
 
 /** Exo sans charge externe : progression en reps, pas en kg. */

@@ -12,7 +12,7 @@ export const fr = {
   'common.home': 'MAISON',
   'common.gym': 'SALLE',
   'common.confirmation': '! CONFIRMATION',
-  'common.loading': 'LOADING PROTOCOL...',
+  'common.loading': 'LOADING PROTOCOL',
 
   // ── Navigation / barre d'état ─────────────────────────────────────────────
   'nav.today': 'TODAY',
@@ -104,15 +104,6 @@ export const fr = {
   'today.abandonTitle': 'Abandonner la séance ?',
   'today.abandonBody': "Rien ne sera enregistré dans l'historique.",
   'today.abandonConfirm': 'ABANDONNER',
-  'today.pauseDetected': 'PAUSE DÉTECTÉE',
-  'today.daysSince': (p: { days: number }) => `${p.days} jours depuis la dernière séance.`,
-  'today.howRecovery': 'Comment va la récup ?',
-  'today.rec.good': 'Impeccable',
-  'today.rec.goodSub': 'Aucune réduction de volume',
-  'today.rec.medium': 'Bof',
-  'today.rec.mediumSub': 'Volume -20%, accessoires allégés',
-  'today.rec.poor': 'Pas ouf',
-  'today.rec.poorSub': 'Volume -30%, focus technique',
   'today.rest': 'REPOS',
   'today.restTitle': 'Récupération',
   'today.protocol': (p: { split: string }) => `PROTOCOL / ${p.split}`,
@@ -174,7 +165,7 @@ export const fr = {
 
   // ── Carte d'exo ───────────────────────────────────────────────────────────
   'ex.swapBadge': 'SWAP',
-  'ex.summary': (p: { done: number; sets: number; reps: string; rpe: number }) => `${p.done}/${p.sets} sets · ${p.sets}×${p.reps} · RPE ${p.rpe}`,
+  'ex.summary': (p: { sets: number; reps: string; rpe: number }) => `/${p.sets} sets · ${p.sets}×${p.reps} · RPE ${p.rpe}`,
   'ex.lastTime': 'Dernière fois :',
   'ex.replace': '⇄ REMPLACER',
   'ex.skip': '→ SKIP',
@@ -230,6 +221,7 @@ export const fr = {
   'session.restName': 'Repos',
   'session.lowFreqNote': '⚠ Fréquence <1.5/sem — reprise progressive. Volume allégé, focus technique.',
   'session.allRecovering': 'Tous les groupes sont en récupération (<48h). Repos recommandé.',
+  'session.tiredRemoved': (p: { groups: string }) => `⚠ Récup < 48 h : ${p.groups} retirés de la séance`,
   'session.someRecovering': '⚠ Certains groupes <48h de récup',
 
   // ── Algo : progression ────────────────────────────────────────────────────
@@ -256,4 +248,45 @@ export const fr = {
     'paramètres quasi-nominaux',
   ][p.phase] ?? '',
   'ramp.setsInstead': (p: { sets: number; orig: number }) => `${p.sets} sets au lieu de ${p.orig}`,
+
+  // ── Check-in avant séance ─────────────────────────────────────────────────
+  'checkin.title': 'CHECK-IN',
+  'checkin.heading': 'Avant de commencer',
+  'checkin.pauseDays': (p: { days: number }) => `${p.days} jours depuis la dernière séance`,
+  'checkin.location': 'LIEU',
+  'checkin.energy': 'ÉNERGIE',
+  'checkin.energyLow': 'BASSE',
+  'checkin.energyLowSub': 'RPE -1, volume -25%',
+  'checkin.energyOk': 'OK',
+  'checkin.energyHigh': 'À FOND',
+  'checkin.planned': 'Séance prévue',
+  'checkin.time': 'TEMPS DISPO',
+  'checkin.generate': '→ GÉNÉRER LA SÉANCE',
+  'checkin.skip': 'PASSER',
+  'checkin.sumLow': 'ÉNERGIE BASSE',
+  'checkin.sumOk': 'ÉNERGIE OK',
+  'checkin.sumHigh': 'À FOND',
+  'checkin.noLimit': 'SANS LIMITE',
+  'checkin.skipped': 'CHECK-IN PASSÉ',
+  'checkin.edit': 'MODIFIER →',
+  'checkin.lowEnergyNote': '🔋 Énergie basse',
+  'checkin.timeNote': (p: { minutes: number }) => `⏱ Format ${p.minutes} min`,
+
+  // ── Sons ──────────────────────────────────────────────────────────────────
+  'snd.title': 'Sons',
+  'snd.iosHint': 'iOS : app ouverte et écran allumé, mode silencieux coupé',
+  'snd.restBeeps': 'Bips de repos',
+  'snd.restBeepsHint': 'Décompte 3-2-1 et signal de fin',
+  'snd.volume': 'Volume',
+  'snd.test': 'TEST',
+  'snd.metronome': 'Métronome de tempo',
+  'snd.metronomeHint': "Bouton TEMPO sur l'exo en cours · grave = descente, aigu = montée",
+  'ex.tempoStart': '▶ TEMPO',
+  'ex.tempoStop': '■ STOP TEMPO',
+
+  // ── Animations / consignes d'exos ─────────────────────────────────────────
+  'anim.aria': 'Animation du mouvement',
+  'cue.h_archer': 'Reps par côté',
+  'cue.h_neg_pullup': 'Descente 3-5 s',
+  'cue.h_nordic': 'Descente la plus lente possible',
 }

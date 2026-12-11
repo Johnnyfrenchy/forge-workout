@@ -5,6 +5,9 @@ import { GearPicker } from '../components/GearPicker'
 import { LocationToggle } from '../components/LocationToggle'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { useT, useLang } from '../i18n'
+import { resolveSound, tempoLabel } from '../audio/cues'
+import type { SoundSettings } from '../audio/cues'
+import { playCue } from '../audio/sound'
 
 export function SettingsScreen() {
   const { settings, updateSettings, sessions, isFirebase } = useApp()
@@ -19,6 +22,13 @@ export function SettingsScreen() {
   }
 
   if (!settings) return null
+
+  const snd = resolveSound(settings.sound)
+  const setSound = (patch: Partial<SoundSettings>) => updateSettings({ sound: { ...snd, ...patch } })
+  const testSound = () => {
+    playCue('tick')
+    setTimeout(() => playCue('restEnd'), 400)
+  }
 
   const exportData = () => {
     const data = { settings, sessions, exportedAt: new Date().toISOString() }
@@ -95,6 +105,66 @@ export function SettingsScreen() {
             className="accent-[var(--accent)] w-5 h-5"
           />
         </label>
+      </div>
+
+      <div className="card p-4 mb-4">
+        <div className="font-display text-sm mb-1">{t('snd.title')}</div>
+        <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-2">{t('snd.iosHint')}</div>
+        <label className="flex items-center justify-between py-3 border-b border-[var(--line)]">
+          <div className="flex-1 pr-4">
+            <div className="text-sm">{t('snd.restBeeps')}</div>
+            <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">{t('snd.restBeepsHint')}</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={snd.enabled}
+            onChange={e => setSound({ enabled: e.target.checked })}
+            className="accent-[var(--accent)] w-5 h-5"
+          />
+        </label>
+        <div className={`py-3 border-b border-[var(--line)] ${snd.enabled ? '' : 'opacity-40 pointer-events-none'}`}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="text-sm">{t('snd.volume')}</div>
+            <div className="font-mono text-[10px] text-[var(--ink-dim)]">{Math.round(snd.volume * 100)}%</div>
+          </div>
+          <div className="flex items-center gap-3">
+            <input
+              type="range" min="0.1" max="1" step="0.1"
+              value={snd.volume}
+              onChange={e => setSound({ volume: parseFloat(e.target.value) })}
+              className="flex-1 accent-[var(--accent)]"
+            />
+            <button onClick={testSound} className="btn btn-ghost text-[10px] px-3 py-1">{t('snd.test')}</button>
+          </div>
+        </div>
+        <label className={`flex items-center justify-between py-3 ${snd.enabled ? '' : 'opacity-40 pointer-events-none'}`}>
+          <div className="flex-1 pr-4">
+            <div className="text-sm">{t('snd.metronome')}</div>
+            <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">{t('snd.metronomeHint')}</div>
+          </div>
+          <input
+            type="checkbox"
+            checked={snd.tempoEnabled}
+            onChange={e => setSound({ tempoEnabled: e.target.checked })}
+            className="accent-[var(--accent)] w-5 h-5"
+          />
+        </label>
+        {snd.enabled && snd.tempoEnabled && (
+          <div className="grid grid-cols-4 gap-2 mt-1">
+            {([[2, 1], [3, 1], [4, 1], [3, 2]] as const).map(([down, up]) => {
+              const active = snd.tempoDown === down && snd.tempoUp === up
+              return (
+                <button
+                  key={`${down}-${up}`}
+                  onClick={() => setSound({ tempoDown: down, tempoUp: up })}
+                  className={`p-2 border ${active ? 'border-[var(--accent)] bg-[var(--bg-3)]' : 'border-[var(--line)]'}`}
+                >
+                  <div className="font-display text-sm">{tempoLabel(down, up)}</div>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       <div className="card p-4 mb-4">

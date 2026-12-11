@@ -112,7 +112,14 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * Sélectionne au plus `n` exos : `compoundQuota` polyarticulaires puis isolations,
  * en privilégiant des groupes différents. Retourne les index retenus, triés.
  */
-function selectForPhase(exs: ExerciseEntry[], n: number, compoundQuota: number): number[] {
+const PATTERN_GROUPS: ReadonlySet<string> = new Set(['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Glutes'])
+
+function selectForPhase(
+  exs: ExerciseEntry[],
+  n: number,
+  compoundQuota: number,
+  recentGroups: ReadonlySet<string> = new Set(),
+): number[] {
   if (exs.length <= n) return exs.map((_, i) => i)
   const picked = new Set<number>()
   const usedGroups = new Set<string>()
@@ -129,6 +136,19 @@ function selectForPhase(exs: ExerciseEntry[], n: number, compoundQuota: number):
   }
 
   take(e => e.role === 'compound', compoundQuota)
+  // Couvrir un maximum de groupes avant d'en doubler un : groupes absents de la séance
+  // précédente d'abord (alternance A/B). Groupes « patrons » (squat, hinge, poussées,
+  // tirages) → polyarticulaire ; bras/mollets → isolation.
+  const groupOrder = [...new Set(exs.map(e => e.group))]
+    .filter(g => !usedGroups.has(g))
+    .sort((a, b) => Number(recentGroups.has(a)) - Number(recentGroups.has(b)))
+  for (const g of groupOrder) {
+    if (picked.size >= n) break
+    const inGroup = exs.map((e, i) => ({ e, i })).filter(({ e, i }) => e.group === g && !picked.has(i))
+    const wantCompound = PATTERN_GROUPS.has(g)
+    const best = inGroup.find(({ e }) => (e.role === 'compound') === wantCompound) ?? inGroup[0]
+    if (best) { picked.add(best.i); usedGroups.add(g) }
+  }
   take(e => e.role !== 'compound', n - picked.size)
   take(() => true, n - picked.size) // complète si un type manque
   return [...picked].sort((a, b) => a - b)
@@ -153,6 +173,7 @@ export function applyRampPhase(
   exercises: ExerciseEntry[],
   phase: number,
   header: string,
+  recentGroups: ReadonlySet<string> = new Set(),
 ): ExerciseEntry[] {
   const p = Math.max(0, Math.min(3, phase))
   const rpeReduction = RPE_REDUCTION_BY_PHASE[p]
@@ -203,7 +224,7 @@ export function applyRampPhase(
 
   const maxExos = MAX_EXOS_BY_PHASE[p]
   const selected = isFinite(maxExos)
-    ? selectForPhase(main.map(m => m.ex), maxExos, Math.ceil(maxExos / 2)).map(k => main[k])
+    ? selectForPhase(main.map(m => m.ex), maxExos, Math.ceil(maxExos / 2), recentGroups).map(k => main[k])
     : main
   const mainSets = capTotalSets(selected.map(m => adjust(m.ex)), MAX_TOTAL_SETS_BY_PHASE[p])
   const mainOut  = selected.map((m, k) => ({ i: m.i, ex: withNote(m.ex, mainSets[k]) }))
@@ -223,10 +244,11 @@ export function applyRampPhase(
 export function applyOnboardingRamp(
   exercises: ExerciseEntry[],
   completedCount: number,
+  recentGroups: ReadonlySet<string> = new Set(),
 ): ExerciseEntry[] {
   if (completedCount >= ONBOARDING_TOTAL) return exercises
   const phase = Math.min(Math.floor(completedCount / PHASE_SIZE), 3)
-  return applyRampPhase(exercises, phase, t('ramp.onboardingHeader', { n: completedCount + 1, total: ONBOARDING_TOTAL }))
+  return applyRampPhase(exercises, phase, t('ramp.onboardingHeader', { n: completedCount + 1, total: ONBOARDING_TOTAL }), recentGroups)
 }
 
 /**
@@ -291,12 +313,16 @@ export function applyTrainingRamp(
   const completedCount = sessions.filter(s => s.completed).length
   const onboardingPhase = getOnboardingPhase(completedCount)
   const returnPhase = getReturnRampPhase(sessions, now)
+  // Groupes travaillés à la dernière séance : la rampe privilégie les autres (alternance A/B)
+  const last = sessions.filter(s => s.completed)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
+  const recentGroups = new Set((last?.exercises ?? []).map(e => e.group))
 
   if (returnPhase !== null && (onboardingPhase === null || returnPhase < onboardingPhase)) {
-    return applyRampPhase(applyRampSubstitutions(exercises, returnPhase, sessions, pool), returnPhase, t('ramp.returnHeader'))
+    return applyRampPhase(applyRampSubstitutions(exercises, returnPhase, sessions, pool), returnPhase, t('ramp.returnHeader'), recentGroups)
   }
   if (onboardingPhase === null) return exercises
-  return applyOnboardingRamp(applyRampSubstitutions(exercises, onboardingPhase, sessions, pool), completedCount)
+  return applyOnboardingRamp(applyRampSubstitutions(exercises, onboardingPhase, sessions, pool), completedCount, recentGroups)
 }
 
 /** Retourne true si la séance est encore en période d'onboarding. */

@@ -88,3 +88,9 @@ export function localizeSessionType(type: string): string {
   }
   return out
 }
+
+/** Consigne d'exo traduite (clé `cue.<id>`), sinon le texte de la bibliothèque. */
+export function exerciseCue(id: string, fallback?: string): string {
+  const key = `cue.${id}`
+  return key in DICTS[current] ? (DICTS[current] as Record<string, unknown>)[key] as string : fallback ?? ''
+}

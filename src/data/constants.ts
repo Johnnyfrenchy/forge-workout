@@ -1,5 +1,7 @@
+import type { SoundSettings } from '../audio/cues'
 import type { Gear, Location } from './gear'
 import type { Lang } from '../i18n'
+import type { LastCheckIn, Energy } from '../algo/checkIn'
 
 export const STORAGE_KEY = 'forge_workout_v1'
 
@@ -51,6 +53,10 @@ export interface Exercise {
   needs?: Gear[]
   /** Exo réservé au mode Maison */
   homeOnly?: boolean
+  /** Fourchette de reps à la maison si l'exo est sans charge (défaut : HOME_UNLOADED_REPS) */
+  homeReps?: string
+  /** Consigne d'exécution affichée avec l'exo */
+  cue?: string
   /** Variante plus dure (id) : remplace l'exo quand le haut du range est atteint */
   harder?: string
 }
@@ -110,6 +116,8 @@ export interface Session {
   sessionNote?: string
   restOK?: boolean
   location?: Location
+  /** Réponses du check-in avant séance (énergie, minutes dispo) */
+  checkIn?: { energy: Energy; minutes: number | null }
   note?: string | null
   _docId?: string
 }
@@ -126,6 +134,8 @@ export interface Settings {
   createdAt: string
   excludedGroups?: string[]  // Bug modéré #3
   language?: Lang            // absent → langue du navigateur
+  lastCheckIn?: LastCheckIn  // dernière réponse au check-in avant séance
+  sound?: Partial<SoundSettings> // bips repos / métronome (défauts : DEFAULT_SOUND)
 }
 
 export interface AppData {

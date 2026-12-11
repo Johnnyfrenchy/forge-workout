@@ -4,13 +4,14 @@ import { useT } from '../i18n'
 export function ExercisePreviewCard({ ex, idx }: { ex: ExerciseEntry; idx: number }) {
   const t = useT()
   return (
-    <div className="card p-3 flex items-center gap-3 hover:border-[var(--ink-dim)] transition-colors">
+    <div className="card p-3 flex items-center gap-3 hover:border-[var(--ink-dim)] transition-colors anim-row" style={{ animationDelay: `${idx * 70}ms` }}>
       <div className="font-display text-2xl text-[var(--ink-low)] w-8">{String(idx + 1).padStart(2, '0')}</div>
       <div className="flex-1 min-w-0">
         <div className="font-display text-sm truncate">{ex.name}</div>
         <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">
-          {t('ex.preview', { sets: ex.sets, reps: ex.repsTarget, rpe: ex.rpeTarget, rest: `${Math.round(ex.restSeconds / 60)}′${ex.restSeconds % 60 ? String(ex.restSeconds % 60).padStart(2, '0') : ''}` })}
+          {t('ex.preview', { sets: ex.sets, reps: ex.repsTarget, rpe: ex.rpeTarget, rest: `${Math.floor(ex.restSeconds / 60)}′${ex.restSeconds % 60 ? String(ex.restSeconds % 60).padStart(2, '0') : ''}` })}
         </div>
+        {ex.cue && <div className="font-mono text-[10px] text-[var(--accent)] mt-0.5">↳ {ex.cue}</div>}
       </div>
       <div className="text-right">
         {ex.suggestedWeight ? (

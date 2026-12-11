@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useApp } from '../hooks/useApp'
 import { buildNextSession, buildSessionFromType, estimateDuration, equipmentContext } from '../algo/sessionBuilder'
-import { LocationToggle } from '../components/LocationToggle'
+import { CheckInCard } from '../components/CheckInCard'
+import { isCheckInFresh } from '../algo/checkIn'
+import type { CheckInAnswers, Energy } from '../algo/checkIn'
 import { daysSinceLastSession } from '../algo/recovery'
 import { shouldProposeDeload } from '../algo/deload'
 import { computeFrequency, detectMesocycle } from '../algo/frequency'
@@ -10,13 +12,14 @@ import { ExercisePreviewCard } from '../components/ExercisePreviewCard'
 import { SwapPanel } from '../components/SwapPanel'
 import { MetaBlock } from '../components/MetaBlock'
 import { useT, useLang, dateLocale, localizeSessionType } from '../i18n'
+import type { MessageKey } from '../i18n'
+
+const ENERGY_LABEL: Record<Energy, MessageKey> = { low: 'checkin.sumLow', ok: 'checkin.sumOk', high: 'checkin.sumHigh' }
 
 export function TodayScreen() {
-  const { sessions, settings, currentSession, startSession, setTab, discardCurrentSession } = useApp()
+  const { sessions, settings, currentSession, startSession, setTab, discardCurrentSession, updateSettings } = useApp()
   const t = useT()
   const lang = useLang()
-  const [recovery, setRecovery] = useState<'good' | 'medium' | 'poor' | null>(null)
-  const [needsRecoveryPrompt, setNeedsRecoveryPrompt] = useState(false)
   const [useDeload, setUseDeload] = useState(false)
   const [deloadAvailable, setDeloadAvailable] = useState(false)
   const [forcedSplit, setForcedSplit] = useState<string | null>(null)
@@ -25,40 +28,59 @@ export function TodayScreen() {
   const [showAbandonModal, setShowAbandonModal] = useState(false)
   const [dismissDoubleSession, setDismissDoubleSession] = useState(false)
   const [dismissMesocycle, setDismissMesocycle] = useState(false)
+  const [editCheckIn, setEditCheckIn] = useState(false)
+
+  const lastCompletedAt = useMemo(() => {
+    const times = sessions.filter(s => s.completed).map(s => new Date(s.date).getTime())
+    return times.length ? Math.max(...times) : null
+  }, [sessions])
+
+  // Check-in valable (< 3 h, aucune séance terminée depuis) → pas de nouvelle question
+  const last = settings?.lastCheckIn
+  const checkInDone = !editCheckIn && isCheckInFresh(last, lastCompletedAt)
+  const checkIn = checkInDone && last && !last.skipped ? { energy: last.energy, minutes: last.minutes } : undefined
 
   useEffect(() => {
-    const days = daysSinceLastSession(sessions)
-    if (days > 3 && days < 999) setNeedsRecoveryPrompt(true)
-    else setRecovery('good')
     setDeloadAvailable(shouldProposeDeload(sessions, settings!))
   }, [sessions, settings])
 
   const proposedSession = useMemo(() => {
-    if (!recovery && needsRecoveryPrompt) return null
-    if (!settings) return null
+    if (!settings || !checkInDone) return null
 
+    // La récup du jour passe par l'énergie du check-in ; la réduction liée à la durée de pause reste automatique
     if (forcedSessionKey) {
-      return buildSessionFromType(forcedSessionKey, sessions, recovery || 'good', useDeload, forcedSplit || '', equipmentContext(settings), settings.excludedGroups || [])
+      return buildSessionFromType(forcedSessionKey, sessions, 'good', useDeload, forcedSplit || '', equipmentContext(settings), settings.excludedGroups || [], checkIn)
     }
 
     return buildNextSession(sessions, settings, {
-      recovery: recovery || 'good',
+      recovery: 'good',
       deload: useDeload,
       acceptDeload: useDeload,
       split: forcedSplit || undefined,
+      checkIn,
     })
-  }, [sessions, settings, recovery, needsRecoveryPrompt, useDeload, forcedSplit, forcedSessionKey, regenNonce, lang])
+  }, [sessions, settings, checkInDone, checkIn?.energy, checkIn?.minutes, useDeload, forcedSplit, forcedSessionKey, regenNonce, lang])
 
   const resetProposal = () => {
-    setRecovery(null)
-    setNeedsRecoveryPrompt(false)
     setUseDeload(false)
     setForcedSplit(null)
     setForcedSessionKey(null)
     setRegenNonce(n => n + 1)
-    const days = daysSinceLastSession(sessions)
-    if (days > 3 && days < 999) setNeedsRecoveryPrompt(true)
-    else setRecovery('good')
+  }
+
+  const submitCheckIn = async (answers: CheckInAnswers) => {
+    setEditCheckIn(false)
+    await updateSettings({
+      location: answers.location,
+      lastCheckIn: { energy: answers.energy, minutes: answers.minutes, at: new Date().toISOString() },
+    })
+  }
+
+  const skipCheckIn = async () => {
+    setEditCheckIn(false)
+    await updateSettings({
+      lastCheckIn: { energy: last?.energy ?? 'ok', minutes: last?.minutes ?? null, at: new Date().toISOString(), skipped: true },
+    })
   }
 
   if (currentSession) {
@@ -88,37 +110,16 @@ export function TodayScreen() {
     )
   }
 
-  if (needsRecoveryPrompt && !recovery) {
+  if (!checkInDone && settings) {
+    const days = daysSinceLastSession(sessions)
     return (
       <div className="p-4 max-w-screen-md mx-auto">
-        <div className="card p-6 anim-fade-up">
-          <div className="font-mono text-[10px] text-[var(--warn)] tracking-widest">{t('today.pauseDetected')}</div>
-          <div className="font-display text-2xl mt-2 leading-tight">
-            {t('today.daysSince', { days: Math.round(daysSinceLastSession(sessions)) })}
-          </div>
-          <div className="text-sm text-[var(--ink-dim)] mt-2">{t('today.howRecovery')}</div>
-          <div className="mt-5 space-y-2">
-            {[
-              { key: 'good',   label: t('today.rec.good'),   sub: t('today.rec.goodSub'),   color: 'var(--accent)' },
-              { key: 'medium', label: t('today.rec.medium'), sub: t('today.rec.mediumSub'), color: 'var(--warn)' },
-              { key: 'poor',   label: t('today.rec.poor'),   sub: t('today.rec.poorSub'),   color: 'var(--danger)' },
-            ].map(o => (
-              <button
-                key={o.key}
-                onClick={() => { setRecovery(o.key as any); setNeedsRecoveryPrompt(false) }}
-                className="w-full p-4 card text-left hover:border-[var(--ink-dim)] transition-colors"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="font-display text-lg">{o.label}</div>
-                    <div className="font-mono text-[11px] text-[var(--ink-dim)] mt-0.5">{o.sub}</div>
-                  </div>
-                  <div className="w-2 h-8" style={{ background: o.color }}></div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
+        <CheckInCard
+          initial={{ location: settings.location ?? 'gym', energy: last?.energy ?? 'ok', minutes: last?.minutes ?? null }}
+          pauseDays={days > 3 && isFinite(days) ? Math.round(days) : null}
+          onSubmit={submitCheckIn}
+          onSkip={skipCheckIn}
+        />
       </div>
     )
   }
@@ -160,7 +161,18 @@ export function TodayScreen() {
       </div>
 
       <div className="mb-4">
-        <LocationToggle />
+        <button
+          onClick={() => setEditCheckIn(true)}
+          className="w-full flex items-center justify-between p-2 border border-[var(--line)] font-mono text-[10px] tracking-widest"
+        >
+          <span>
+            <span className="text-[var(--accent)]">■ {t(settings?.location === 'home' ? 'common.home' : 'common.gym')}</span>
+            <span className="text-[var(--ink-dim)]">
+              {checkIn ? ` · ${t(ENERGY_LABEL[checkIn.energy])} · ${checkIn.minutes === null ? t('checkin.noLimit') : `${checkIn.minutes} MIN`}` : ` · ${t('checkin.skipped')}`}
+            </span>
+          </span>
+          <span className="text-[var(--ink-dim)]">{t('checkin.edit')}</span>
+        </button>
         {settings?.location === 'home' && (settings.homeGear || []).length === 0 && (
           <button onClick={() => setTab('settings')} className="w-full mt-2 font-mono text-[10px] text-[var(--warn)] text-left">
             {t('today.noGear')}

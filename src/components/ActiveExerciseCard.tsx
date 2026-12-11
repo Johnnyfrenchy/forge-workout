@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { ConfirmModal } from './ConfirmModal'
+import { ExerciseAnim } from './ExerciseAnim'
+import { patternFor } from '../anim/patterns'
 import type { ExerciseEntry } from '../data/constants'
-import { useT } from '../i18n'
+import { useT, exerciseCue } from '../i18n'
+import { metronomeKey, startMetronome, stopMetronome, subscribeMetronome } from '../audio/sound'
+import { tempoLabel } from '../audio/cues'
 
 const BODYWEIGHT_IDS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof']
 
@@ -15,18 +19,34 @@ interface Props {
   onMarkLogged: (exIdx: number) => void
   onRequestSwap: (idx: number) => void
   onSkip: (idx: number) => void
+  tempo?: { down: number; up: number } | null
 }
 
 export function ActiveExerciseCard({
   ex, idx, expanded, onExpand,
-  onToggleSetDone, onLogSet, onMarkLogged, onRequestSwap, onSkip,
+  onToggleSetDone, onLogSet, onMarkLogged, onRequestSwap, onSkip, tempo,
 }: Props) {
   const t = useT()
   const [confirmSkip, setConfirmSkip] = useState(false)
+  const [popIdx, setPopIdx] = useState<number | null>(null)
   const actualSets = ex.actualSets || Array.from({ length: ex.sets }, () => ({ weight: null, reps: null, rpe: null, done: false }))
   const doneCount = actualSets.filter(s => s.done).length
   const unit = ex.repUnit || 'reps'
   const isBodyweight = ex.group === 'Core' || BODYWEIGHT_IDS.includes(ex.id)
+  const metroId = `${idx}:${ex.id}`
+  const metroOn = useSyncExternalStore(subscribeMetronome, metronomeKey) === metroId
+  const showTempo = !!tempo && unit !== 'sec'
+  const toggleMetronome = () => {
+    if (!tempo) return
+    if (metroOn) stopMetronome()
+    else startMetronome(metroId, tempo.down, tempo.up)
+  }
+  const allDone = ex.sets > 0 && doneCount >= ex.sets
+
+  const toggleSet = (i: number) => {
+    setPopIdx(actualSets[i]?.done ? null : i)
+    onToggleSetDone(idx, i)
+  }
 
   return (
     <div className={`card ${expanded ? 'border-[var(--ink-dim)]' : ''} ${ex.swapped ? 'border-l-2 border-l-[var(--info)]' : ''}`}>
@@ -38,18 +58,27 @@ export function ActiveExerciseCard({
             {ex.swapped && <span className="font-mono text-[9px] text-[var(--info)] ml-2">{t('ex.swapBadge')}</span>}
           </div>
           <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">
-            {t('ex.summary', { done: doneCount, sets: ex.sets, reps: ex.repsTarget + (unit === 'sec' ? 's' : ''), rpe: ex.rpeTarget })}
+            <span key={doneCount} className={doneCount > 0 ? 'anim-bump' : ''}>{doneCount}</span>{t('ex.summary', { sets: ex.sets, reps: ex.repsTarget + (unit === 'sec' ? 's' : ''), rpe: ex.rpeTarget })}
           </div>
         </div>
         <div className="font-mono text-[10px] text-[var(--ink-dim)]">{expanded ? '▲' : '▼'}</div>
       </button>
+      {allDone && <div className="trace-done" />}
 
       {expanded && (
         <div className="border-t border-[var(--line)] p-3 anim-fade-up">
+          {patternFor(ex.id) && (
+            <div className="flex justify-center mb-3 border border-[var(--line)] bg-[var(--bg)]">
+              <ExerciseAnim exerciseId={ex.id} size={168} />
+            </div>
+          )}
           {ex.lastSession && (
             <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-3">
               → {t('ex.lastTime')} {ex.lastSession.weight ? `${ex.lastSession.weight}kg × ` : ''}[{ex.lastSession.reps?.join(', ') || '?'}] · RPE {ex.lastSession.rpe?.toFixed(1) || '?'}
             </div>
+          )}
+          {ex.cue && (
+            <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-1">↳ {exerciseCue(ex.id, ex.cue)}</div>
           )}
           {ex.progressionNote && (
             <div className="font-mono text-[10px] text-[var(--accent)] mb-3">→ {ex.progressionNote}</div>
@@ -59,6 +88,15 @@ export function ActiveExerciseCard({
             <button onClick={() => onRequestSwap(idx)} className="btn btn-ghost flex-1 text-[10px] py-2">{t('ex.replace')}</button>
             <button onClick={() => setConfirmSkip(true)} className="btn btn-ghost flex-1 text-[10px] py-2">{t('ex.skip')}</button>
           </div>
+
+          {showTempo && (
+            <button
+              onClick={toggleMetronome}
+              className={`btn w-full mb-3 text-[10px] py-2 ${metroOn ? 'btn-primary' : 'btn-ghost'}`}
+            >
+              {t(metroOn ? 'ex.tempoStop' : 'ex.tempoStart')} {tempoLabel(tempo!.down, tempo!.up)}
+            </button>
+          )}
 
           <div className="space-y-2">
             <div className="grid grid-cols-12 gap-2 font-mono text-[9px] text-[var(--ink-low)] tracking-widest px-1">
@@ -72,7 +110,7 @@ export function ActiveExerciseCard({
             {actualSets.map((s, i) => (
               <div key={i} className="grid grid-cols-12 gap-2 items-center">
                 <div className="col-span-1">
-                  <div className={`set-check ${s.done ? 'done' : ''}`} onClick={() => onToggleSetDone(idx, i)}></div>
+                  <div className={`set-check ${s.done ? 'done' : ''} ${s.done && popIdx === i ? 'pop' : ''}`} onClick={() => toggleSet(i)}></div>
                 </div>
                 <div className="col-span-2 font-mono text-sm">{i + 1}</div>
                 {!isBodyweight && (
@@ -112,7 +150,7 @@ export function ActiveExerciseCard({
             <NoteInput exIdx={idx} value={ex.notes || ''} onLogSet={onLogSet} />
           </div>
 
-          <button onClick={() => onMarkLogged(idx)} className="btn btn-primary w-full mt-3 text-xs">
+          <button onClick={() => { if (metroOn) stopMetronome(); onMarkLogged(idx) }} className="btn btn-primary w-full mt-3 text-xs">
             {t('ex.next')}
           </button>
         </div>

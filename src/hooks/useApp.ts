@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useCallback, createContext, useContext } 
 import { store } from '../storage/store'
 import type { Session, Settings } from '../data/constants'
 import { setLang, detectLang } from '../i18n'
+import { configureSound } from '../audio/sound'
+import { resolveSound } from '../audio/cues'
 
 export interface AppContextValue {
   bootState: 'loading' | 'needsOnboarding' | 'ready'
@@ -50,6 +52,11 @@ export function useAppState() {
       }
     })()
   }, [])
+
+  useEffect(() => {
+    const snd = resolveSound(settings?.sound)
+    configureSound({ enabled: snd.enabled, volume: snd.volume })
+  }, [settings?.sound])
 
   const completeOnboarding = useCallback(async (newSettings: Settings) => {
     if (newSettings.language) setLang(newSettings.language)

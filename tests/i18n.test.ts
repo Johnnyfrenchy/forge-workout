@@ -111,3 +111,24 @@ describe('localizeSessionType', () => {
     expect(localizeSessionType('Legs Power')).toBe('Legs Power')
   })
 })
+
+describe('textes des PR check-in / sons / maison', () => {
+  it('notes du check-in traduites', async () => {
+    const { applyCheckIn } = await import('../src/algo/checkIn')
+    const { buildExercises } = await import('../src/algo/exerciseSelector')
+    setLang('en')
+    const out = applyCheckIn(buildExercises('upper', 'heavy', []), { energy: 'low', minutes: 20 })
+    const notes = out.map(e => e.progressionNote ?? '').join(' ')
+    expect(notes).toContain('🔋 Low energy')
+    expect(notes).toMatch(/⏱ 20 min format · \d+ sets instead of \d+/)
+    expect(notes).not.toMatch(/au lieu de|Énergie/)
+  })
+
+  it('consignes d\'exos maison traduites, repli sur le texte de la bibliothèque', async () => {
+    const { exerciseCue } = await import('../src/i18n')
+    expect(exerciseCue('h_archer', 'Reps par côté')).toBe('Reps par côté')
+    setLang('en')
+    expect(exerciseCue('h_archer', 'Reps par côté')).toBe('Reps per side')
+    expect(exerciseCue('inconnu', 'texte')).toBe('texte')
+  })
+})

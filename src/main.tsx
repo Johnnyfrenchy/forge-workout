@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client'
 import './styles/global.css'
 import App from './App'
 import { setLang, detectLang } from './i18n'
+import { installAudioUnlock } from './audio/sound'
 
 // Langue du navigateur jusqu'au chargement des réglages (qui peuvent la fixer)
 setLang(detectLang())
+installAudioUnlock()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
