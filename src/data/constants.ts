@@ -1,4 +1,5 @@
 import type { Gear, Location } from './gear'
+import type { LastCheckIn, Energy } from '../algo/checkIn'
 
 export const STORAGE_KEY = 'forge_workout_v1'
 
@@ -113,6 +114,8 @@ export interface Session {
   sessionNote?: string
   restOK?: boolean
   location?: Location
+  /** Réponses du check-in avant séance (énergie, minutes dispo) */
+  checkIn?: { energy: Energy; minutes: number | null }
   note?: string | null
   _docId?: string
 }
@@ -128,6 +131,7 @@ export interface Settings {
   homeMaxDumbbellKg?: number // charge max d'un haltère à la maison (optionnel)
   createdAt: string
   excludedGroups?: string[]  // Bug modéré #3
+  lastCheckIn?: LastCheckIn  // dernière réponse au check-in avant séance
 }
 
 export interface AppData {
