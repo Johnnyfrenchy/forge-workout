@@ -121,6 +121,7 @@ export interface Settings {
   machineOnly?: boolean
   location?: Location        // 'gym' par défaut
   homeGear?: Gear[]          // matériel dispo à la maison
+  homeMaxDumbbellKg?: number // charge max d'un haltère à la maison (optionnel)
   createdAt: string
   excludedGroups?: string[]  // Bug modéré #3
 }

@@ -65,6 +65,8 @@ export interface EquipmentContext {
   location?: Location
   homeGear?: Gear[]
   machineOnly?: boolean
+  /** Charge max d'un haltère à la maison (kg) — au-delà, progression en reps */
+  maxDumbbellKg?: number
 }
 
 /** L'exo est-il programmable dans ce contexte (salle ou maison + matériel) ? */

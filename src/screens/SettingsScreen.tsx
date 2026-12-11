@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../hooks/useApp'
 import { STORAGE_KEY } from '../data/constants'
-import { GEAR_LIST } from '../data/gear'
+import { GearPicker } from '../components/GearPicker'
 import { LocationToggle } from '../components/LocationToggle'
 
 export function SettingsScreen() {
@@ -92,24 +92,11 @@ export function SettingsScreen() {
         <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-3">Maison : la séance n'utilise que le matériel coché</div>
         <LocationToggle />
         <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mt-4 mb-2">MATÉRIEL À LA MAISON</div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {GEAR_LIST.map(g => {
-            const owned = (settings.homeGear || []).includes(g.id)
-            return (
-              <button
-                key={g.id}
-                onClick={() => {
-                  const current = settings.homeGear || []
-                  updateSettings({ homeGear: owned ? current.filter(x => x !== g.id) : [...current, g.id] })
-                }}
-                className={`p-2 border text-left font-mono text-[10px] transition-colors ${owned ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-[var(--line)] text-[var(--ink-dim)]'}`}
-              >
-                {owned ? '✓ ' : '+ '}{g.label.toUpperCase()}
-              </button>
-            )
-          })}
-        </div>
-        <div className="font-mono text-[10px] text-[var(--ink-low)] mt-2">Poids du corps toujours inclus</div>
+        <GearPicker
+          gear={settings.homeGear || []}
+          maxDumbbellKg={settings.homeMaxDumbbellKg}
+          onChange={patch => updateSettings(patch)}
+        />
       </div>
 
       <div className="card p-4 mb-4">

@@ -8,7 +8,7 @@ import { SwapExerciseModal } from '../components/SwapExerciseModal'
 import type { Exercise } from '../data/constants'
 
 export function ActiveSessionScreen() {
-  const { currentSession, updateCurrentSession, finishSession, discardCurrentSession, sessions } = useApp()
+  const { currentSession, updateCurrentSession, finishSession, discardCurrentSession, sessions, settings } = useApp()
   const [currentExIdx, setCurrentExIdx] = useState(0)
   const [restTimer, setRestTimer] = useState<number | null>(null)
   const [restRemaining, setRestRemaining] = useState(0)
@@ -97,7 +97,7 @@ export function ActiveSessionScreen() {
   }
 
   const handleSwap = async (exIdx: number, replacementDef: Exercise) => {
-    const newEntry = buildExerciseEntry(replacementDef, currentSession.style as 'heavy' | 'hyper' || 'hyper', sessions, currentSession.focus || 'upper', currentSession.location === 'home')
+    const newEntry = buildExerciseEntry(replacementDef, currentSession.style as 'heavy' | 'hyper' || 'hyper', sessions, currentSession.focus || 'upper', currentSession.location === 'home', settings?.homeMaxDumbbellKg)
     await updateCurrentSession(cs => {
       const next = { ...cs, exercises: [...cs.exercises] }
       next.exercises[exIdx] = { ...newEntry, swapped: true }

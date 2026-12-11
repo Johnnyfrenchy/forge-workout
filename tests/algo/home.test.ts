@@ -148,3 +148,28 @@ describe('mode maison — progression et patrons', () => {
     }
   })
 })
+
+describe('mode maison — charge max haltères', () => {
+  const ctx = { location: 'home' as const, homeGear: ['dumbbell'] as Gear[], maxDumbbellKg: 20 }
+  const log = (weight: number, reps: number[]) => [makeSession({
+    date: daysAgoISO(3),
+    loggedExercises: [makeLoggedEx({ id: 'h_goblet', name: 'Goblet Squat', group: 'Quads', weight, reps, rpe: 7.5 })],
+  })]
+
+  it('ne suggère jamais plus que la charge max', () => {
+    const goblet = buildExercises('legs', 'hyper', log(20, [15, 15, 15]), [], ctx).find(e => e.id === 'h_goblet')!
+    expect(goblet.suggestedWeight).toBe(20)
+  })
+
+  it('au plafond : range étendu à 20 reps', () => {
+    const goblet = buildExercises('legs', 'heavy', log(20, [8, 8, 8]), [], ctx).find(e => e.id === 'h_goblet')!
+    expect(goblet.repsTarget.endsWith('-20')).toBe(true)
+    expect(goblet.progressionNote).toContain('max')
+  })
+
+  it('sous le plafond : progression normale', () => {
+    const goblet = buildExercises('legs', 'heavy', log(12, [6, 6, 6, 6]), [], ctx).find(e => e.id === 'h_goblet')!
+    expect(goblet.repsTarget).toBe('5-6')
+    expect(goblet.suggestedWeight).toBeLessThanOrEqual(20)
+  })
+})

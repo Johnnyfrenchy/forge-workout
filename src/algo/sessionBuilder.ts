@@ -9,7 +9,7 @@ import type { Session, Settings } from '../data/constants'
 import type { EquipmentContext } from '../data/gear'
 
 export function equipmentContext(settings: Settings): EquipmentContext {
-  return { location: settings.location ?? 'gym', homeGear: settings.homeGear ?? [], machineOnly: settings.machineOnly }
+  return { location: settings.location ?? 'gym', homeGear: settings.homeGear ?? [], machineOnly: settings.machineOnly, maxDumbbellKg: settings.homeMaxDumbbellKg }
 }
 
 const HOME_SUFFIX = ' · Maison'

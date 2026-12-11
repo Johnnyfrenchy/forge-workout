@@ -64,6 +64,8 @@ function upgradeIfTopped(
 
 // Maison, sans charge : la progression se fait en reps jusqu'à ~25, puis variante plus dure
 export const HOME_UNLOADED_REPS = '8-25'
+// Haut du range quand les haltères sont à leur charge max
+export const HOME_CAPPED_HIGH = 20
 
 export function getGroupsForFocus(focus: string): string[] {
   return GROUPS_BY_FOCUS[focus] || []
@@ -104,6 +106,7 @@ export function buildExerciseEntry(
   sessions: Session[],
   focus: string,
   home = false,
+  maxDumbbellKg?: number,
 ): ExerciseEntry {
   // Maison : un exo sans charge externe ne peut pas être travaillé en 5-6 reps
   // → paramètres hyper même les jours Heavy.
@@ -153,6 +156,19 @@ export function buildExerciseEntry(
     progression.note = toppedRange(lastLog, repsTarget)
       ? 'Haut du range atteint → descente 3-4 s, version unilatérale, élastique plus fort ou sac à dos lesté'
       : 'Vise +1 à 2 reps par série cette séance'
+  }
+
+  // Maison : plafond de charge des haltères → au plafond, on progresse en reps (jusqu'à 20)
+  if (home && maxDumbbellKg && exerciseDef.equipment === 'dumbbell') {
+    if (lastLog?.weight != null && lastLog.weight >= maxDumbbellKg) {
+      repsTarget = `${repsTarget.split('-')[0]}-${HOME_CAPPED_HIGH}`
+      progression.suggestedWeight = maxDumbbellKg
+      progression.note = toppedRange(lastLog, repsTarget)
+        ? `Haltères au max (${maxDumbbellKg} kg) et ${HOME_CAPPED_HIGH} reps atteintes → descente 3-4 s, pause en bas ou unilatéral`
+        : `Haltères au max (${maxDumbbellKg} kg) → vise +1 à 2 reps par série`
+    } else if (progression.suggestedWeight != null && progression.suggestedWeight > maxDumbbellKg) {
+      progression.suggestedWeight = maxDumbbellKg
+    }
   }
 
   return {
@@ -223,10 +239,10 @@ export function buildExercises(
       const hPool = comp.filter(e => !isVerticalPull(e.id))
       const v = pick(pickRotating(vPool, group, sessions, 'primary') ?? pickRotating(vPool, group, sessions, 'secondary'))
       const h = pick(pickRotating(hPool, group, sessions, 'primary') ?? pickRotating(hPool, group, sessions, 'secondary'))
-      for (const ex of [v, h]) if (ex) result.push(buildExerciseEntry(ex, style, sessions, focus, home))
+      for (const ex of [v, h]) if (ex) result.push(buildExerciseEntry(ex, style, sessions, focus, home, ctx.maxDumbbellKg))
       if (!v && !h) {
         const any = pick(pickRotating(pool, group, sessions, 'accessory'))
-        if (any) result.push(buildExerciseEntry(any, style, sessions, focus, home))
+        if (any) result.push(buildExerciseEntry(any, style, sessions, focus, home, ctx.maxDumbbellKg))
       }
     } else if (style === 'heavy' || home) {
       // Maison : toujours un polyarticulaire en premier (garantit squat, hinge, poussées H/V)
@@ -234,7 +250,7 @@ export function buildExercises(
                  ?? pickRotating(byTier('secondary'), group, sessions, 'secondary')
                  ?? pickRotating(byTier('accessory'), group, sessions, 'accessory')
       const firstPick = pick(first)
-      if (firstPick) result.push(buildExerciseEntry(firstPick, style, sessions, focus, home))
+      if (firstPick) result.push(buildExerciseEntry(firstPick, style, sessions, focus, home, ctx.maxDumbbellKg))
 
       if (mainGroups.includes(group)) {
         const candidates = [
@@ -243,17 +259,17 @@ export function buildExercises(
         ]
         if (candidates.length > 0) {
           const second = pick(pickRotating(candidates, group, sessions, 'secondary'))
-          if (second) result.push(buildExerciseEntry(second, style, sessions, focus, home))
+          if (second) result.push(buildExerciseEntry(second, style, sessions, focus, home, ctx.maxDumbbellKg))
         }
       }
     } else {
       const secondary = pickRotating(byTier('secondary'), group, sessions, 'secondary')
       const accessory  = pickRotating(byTier('accessory'), group, sessions, 'accessory')
-      if (secondary) result.push(buildExerciseEntry(secondary, style, sessions, focus, home))
-      if (accessory && accessory.id !== secondary?.id) result.push(buildExerciseEntry(accessory, style, sessions, focus, home))
+      if (secondary) result.push(buildExerciseEntry(secondary, style, sessions, focus, home, ctx.maxDumbbellKg))
+      if (accessory && accessory.id !== secondary?.id) result.push(buildExerciseEntry(accessory, style, sessions, focus, home, ctx.maxDumbbellKg))
       if (!secondary && !accessory) {
         const primary = pickRotating(byTier('primary'), group, sessions, 'primary')
-        if (primary) result.push(buildExerciseEntry(primary, style, sessions, focus, home))
+        if (primary) result.push(buildExerciseEntry(primary, style, sessions, focus, home, ctx.maxDumbbellKg))
       }
     }
   }
@@ -265,7 +281,7 @@ export function buildExercises(
   const corePool = available.filter(e => e.group === 'Core' && !locked.has(e.id))
   // Tier core unique : rotation sur tout le pool, indépendante du style
   const coreEx = pickRotating(corePool, 'Core', sessions, 'core') ?? corePool[0]
-  if (coreEx) capped.push(buildExerciseEntry(coreEx, 'hyper', sessions, focus, home))
+  if (coreEx) capped.push(buildExerciseEntry(coreEx, 'hyper', sessions, focus, home, ctx.maxDumbbellKg))
 
   return capped
 }
