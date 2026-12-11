@@ -25,7 +25,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 anim-backdrop"
       style={{
         background: 'rgba(0,0,0,0.8)',
         paddingBottom: 'calc(env(safe-area-inset-bottom) + 80px)',
@@ -34,7 +34,7 @@ export function ConfirmModal({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md card-accent anim-fade-up"
+        className="w-full max-w-md card-accent anim-scan"
         style={{ maxHeight: '80vh', overflowY: 'auto' }}
         onClick={e => e.stopPropagation()}
       >

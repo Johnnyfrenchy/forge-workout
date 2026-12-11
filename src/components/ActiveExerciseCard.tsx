@@ -23,10 +23,17 @@ export function ActiveExerciseCard({
   onToggleSetDone, onLogSet, onMarkLogged, onRequestSwap, onSkip,
 }: Props) {
   const [confirmSkip, setConfirmSkip] = useState(false)
+  const [popIdx, setPopIdx] = useState<number | null>(null)
   const actualSets = ex.actualSets || Array.from({ length: ex.sets }, () => ({ weight: null, reps: null, rpe: null, done: false }))
   const doneCount = actualSets.filter(s => s.done).length
   const unit = ex.repUnit || 'reps'
   const isBodyweight = ex.group === 'Core' || BODYWEIGHT_IDS.includes(ex.id)
+  const allDone = ex.sets > 0 && doneCount >= ex.sets
+
+  const toggleSet = (i: number) => {
+    setPopIdx(actualSets[i]?.done ? null : i)
+    onToggleSetDone(idx, i)
+  }
 
   return (
     <div className={`card ${expanded ? 'border-[var(--ink-dim)]' : ''} ${ex.swapped ? 'border-l-2 border-l-[var(--info)]' : ''}`}>
@@ -38,11 +45,12 @@ export function ActiveExerciseCard({
             {ex.swapped && <span className="font-mono text-[9px] text-[var(--info)] ml-2">SWAP</span>}
           </div>
           <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">
-            {doneCount}/{ex.sets} sets · {ex.sets}×{ex.repsTarget}{unit === 'sec' ? 's' : ''} · RPE {ex.rpeTarget}
+            <span key={doneCount} className={doneCount > 0 ? 'anim-bump' : ''}>{doneCount}</span>/{ex.sets} sets · {ex.sets}×{ex.repsTarget}{unit === 'sec' ? 's' : ''} · RPE {ex.rpeTarget}
           </div>
         </div>
         <div className="font-mono text-[10px] text-[var(--ink-dim)]">{expanded ? '▲' : '▼'}</div>
       </button>
+      {allDone && <div className="trace-done" />}
 
       {expanded && (
         <div className="border-t border-[var(--line)] p-3 anim-fade-up">
@@ -55,6 +63,9 @@ export function ActiveExerciseCard({
             <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-3">
               → Dernière fois : {ex.lastSession.weight ? `${ex.lastSession.weight}kg × ` : ''}[{ex.lastSession.reps?.join(', ') || '?'}] · RPE {ex.lastSession.rpe?.toFixed(1) || '?'}
             </div>
+          )}
+          {ex.cue && (
+            <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-1">↳ {ex.cue}</div>
           )}
           {ex.progressionNote && (
             <div className="font-mono text-[10px] text-[var(--accent)] mb-3">→ {ex.progressionNote}</div>
@@ -77,7 +88,7 @@ export function ActiveExerciseCard({
             {actualSets.map((s, i) => (
               <div key={i} className="grid grid-cols-12 gap-2 items-center">
                 <div className="col-span-1">
-                  <div className={`set-check ${s.done ? 'done' : ''}`} onClick={() => onToggleSetDone(idx, i)}></div>
+                  <div className={`set-check ${s.done ? 'done' : ''} ${s.done && popIdx === i ? 'pop' : ''}`} onClick={() => toggleSet(i)}></div>
                 </div>
                 <div className="col-span-2 font-mono text-sm">{i + 1}</div>
                 {!isBodyweight && (
