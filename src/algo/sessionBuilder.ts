@@ -1,13 +1,16 @@
 import { SPLITS } from '../data/constants'
 import { SESSION_TYPES } from '../data/sessionTypes'
-import { pickSplit } from './frequency'
-import { pickNextSessionType } from './sessionPicker'
-import { buildExercises } from './exerciseSelector'
+import { pickSplit, effectiveFrequency } from './frequency'
+import { sessionVolumeCap } from './volume'
+import { pickNextSessionType, hoursSinceGroupTrained } from './sessionPicker'
+import { buildExercises, getGroupsForFocus } from './exerciseSelector'
 import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, applyTrainingRamp } from './recovery'
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
 import type { EquipmentContext } from '../data/gear'
 import { availableExercises } from '../data/library'
+import { applyCheckIn, estimateMinutes } from './checkIn'
+import type { Energy } from './checkIn'
 
 export function equipmentContext(settings: Settings): EquipmentContext {
   return { location: settings.location ?? 'gym', homeGear: settings.homeGear ?? [], machineOnly: settings.machineOnly, maxDumbbellKg: settings.homeMaxDumbbellKg }
@@ -20,6 +23,8 @@ export interface SessionOverrides {
   recovery?: 'good' | 'medium' | 'poor'
   deload?: boolean
   acceptDeload?: boolean
+  /** Check-in avant séance : énergie + temps dispo (le lieu passe par settings.location) */
+  checkIn?: { energy: Energy; minutes: number | null }
 }
 
 export function buildNextSession(sessions: Session[], settings: Settings, overrides: SessionOverrides = {}): Session {
@@ -31,7 +36,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
   // Bug critique #4 — Maintenance dead-end → propose reprise séance
   if (split === SPLITS.MAINTENANCE) {
     const repriseExs = buildExercises('full', 'hyper', sessions, settings.excludedGroups || [], ctx).slice(0, 5)
-    const adjusted = applyRecoveryAdjustment(repriseExs, 'medium', daysSince)
+    const adjusted = applyCheckIn(applyRecoveryAdjustment(repriseExs, 'medium', daysSince), overrides.checkIn)
     const muscleGroups = [...new Set(adjusted.map(e => e.group))]
     return {
       id: `${new Date().toISOString().slice(0, 10)}_reprise_${Date.now()}`,
@@ -47,6 +52,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
       completed: false,
       restOK: true,
       location: ctx.location,
+      ...(overrides.checkIn ? { checkIn: overrides.checkIn } : {}),
       note: '⚠ Fréquence <1.5/sem — reprise progressive. Volume allégé, focus technique.',
     }
   }
@@ -66,12 +72,32 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     } as any
   }
 
-  let exercises = buildExercises(picked.focus, picked.style, sessions, settings.excludedGroups || [], ctx)
+  // Repos 48 h strict : si aucun type de séance n'est entièrement reposé, on retire
+  // les groupes travaillés il y a moins de 48 h au lieu de les reprogrammer.
+  const tired = !picked.restOK && settings.strictRest
+    ? getGroupsForFocus(picked.focus).filter(g => hoursSinceGroupTrained(sessions, g) < 48)
+    : []
+  const volumeCap = sessionVolumeCap(split, effectiveFrequency(sessions, settings.weeklyTarget))
+  let exercises = buildExercises(picked.focus, picked.style, sessions, [...(settings.excludedGroups || []), ...tired], ctx, volumeCap)
+  if (tired.length && !exercises.some(e => e.group !== 'Core')) {
+    return {
+      id: `${new Date().toISOString().slice(0, 10)}_rest`,
+      date: new Date().toISOString(),
+      type: 'rest',
+      name: 'Repos',
+      split,
+      muscleGroups: [],
+      exercises: [],
+      completed: false,
+      note: 'Tous les groupes sont en récupération (<48h). Repos recommandé.',
+    } as any
+  }
 
   // ── Post-processors (ordre intentionnel) ──────────────────────────────────
   // 1. applyTrainingRamp    → rampe onboarding (12 premières séances) ou reprise après pause ≥ 14 j
   // 2. applyRecoveryAdjustment → ajuste selon fatigue accumulée
   // 3. applyDeloadAdjustment   → semaines de décharge
+  // 4. applyCheckIn            → énergie du jour puis temps dispo (en dernier : coupe sur le volume final)
   exercises = applyTrainingRamp(exercises, sessions, undefined, availableExercises(ctx))
 
   const recovery = overrides.recovery || 'good'
@@ -84,6 +110,8 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
   if (overrides.deload || (shouldProposeDeload(sessions, settings) && overrides.acceptDeload)) {
     exercises = applyDeloadAdjustment(exercises)
   }
+
+  exercises = applyCheckIn(exercises, overrides.checkIn)
 
   const muscleGroups = [...new Set(exercises.map(e => e.group))]
   const plannedVolume = exercises.reduce((sum, e) => sum + e.sets, 0)
@@ -103,7 +131,8 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     completed: false,
     restOK: picked.restOK,
     location: ctx.location,
-    note: picked.restOK ? null : '⚠ Certains groupes <48h de récup',
+    ...(overrides.checkIn ? { checkIn: overrides.checkIn } : {}),
+    note: picked.restOK ? null : tired.length ? `⚠ Récup < 48 h : ${tired.join(', ')} retirés de la séance` : '⚠ Certains groupes <48h de récup',
   }
 }
 
@@ -115,6 +144,7 @@ export function buildSessionFromType(
   baseSplit: string,
   ctx: EquipmentContext = {},
   excludedGroups: string[] = [],
+  checkIn?: SessionOverrides['checkIn'],
 ): Session {
   const t = SESSION_TYPES[sessionKey]
   const home = ctx.location === 'home'
@@ -125,6 +155,7 @@ export function buildSessionFromType(
     exs = applyRecoveryAdjustment(exs, recovery, daysSince)
   }
   if (useDeload) exs = applyDeloadAdjustment(exs)
+  exs = applyCheckIn(exs, checkIn)
   const muscleGroups = [...new Set(exs.map(e => e.group))]
   return {
     id: `${new Date().toISOString().slice(0, 10)}_${sessionKey}_${Date.now()}`,
@@ -140,14 +171,11 @@ export function buildSessionFromType(
     completed: false,
     restOK: true,
     location: ctx.location ?? 'gym',
+    ...(checkIn ? { checkIn } : {}),
     note: null,
   }
 }
 
 export function estimateDuration(session: Session): number {
-  let total = 0
-  for (const ex of session.exercises) {
-    total += ex.sets * (ex.restSeconds + 30)
-  }
-  return Math.round(total / 60)
+  return estimateMinutes(session.exercises)
 }
