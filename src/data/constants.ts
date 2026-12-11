@@ -50,6 +50,10 @@ export interface Exercise {
   needs?: Gear[]
   /** Exo réservé au mode Maison */
   homeOnly?: boolean
+  /** Fourchette de reps à la maison si l'exo est sans charge (défaut : HOME_UNLOADED_REPS) */
+  homeReps?: string
+  /** Consigne d'exécution affichée avec l'exo */
+  cue?: string
   /** Variante plus dure (id) : remplace l'exo quand le haut du range est atteint */
   harder?: string
 }

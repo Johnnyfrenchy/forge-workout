@@ -7,15 +7,15 @@ export const HOME_EXERCISES: Exercise[] = [
   { id: 'h_knee_pushup',  name: 'Knee Push-up',            group: 'Chest',      role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: [],                    homeOnly: true, harder: 'h_pushup' },
   { id: 'h_pushup',       name: 'Push-up',                 group: 'Chest',      role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: [],                    homeOnly: true, harder: 'h_decl_pushup' },
   { id: 'h_decl_pushup',  name: 'Decline Push-up',         group: 'Chest',      role: 'compound',  tier: 'secondary', equipment: 'bodyweight', needs: [],                    homeOnly: true, harder: 'h_archer' },
-  { id: 'h_archer',       name: 'Archer Push-up',          group: 'Chest',      role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: [],                    homeOnly: true },
+  { id: 'h_archer',       name: 'Archer Push-up',          group: 'Chest',      role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: [],                    homeReps: '5-12', cue: 'Reps par côté', homeOnly: true },
   { id: 'h_db_floor',     name: 'DB Floor Press',          group: 'Chest',      role: 'compound',  tier: 'primary',   equipment: 'dumbbell',   needs: ['dumbbell'],          homeOnly: true },
   { id: 'h_db_fly',       name: 'DB Fly',                  group: 'Chest',      role: 'isolation', tier: 'accessory', equipment: 'dumbbell',   needs: ['dumbbell', 'bench'], homeOnly: true },
   { id: 'h_band_fly',     name: 'Band Chest Fly',          group: 'Chest',      role: 'isolation', tier: 'accessory', equipment: 'band',       needs: ['band'],              homeOnly: true },
 
   // Back
-  { id: 'h_neg_pullup',   name: 'Negative Pull-up',        group: 'Back',       role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: ['pullup_bar'],        homeOnly: true, harder: 'h_chinup' },
-  { id: 'h_inv_row',      name: 'Inverted Row (table)',    group: 'Back',       role: 'compound',  tier: 'secondary', equipment: 'bodyweight', needs: [],                    homeOnly: true },
-  { id: 'h_chinup',       name: 'Chin-up',                 group: 'Back',       role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: ['pullup_bar'],        homeOnly: true },
+  { id: 'h_neg_pullup',   name: 'Negative Pull-up',        group: 'Back',       role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: ['pullup_bar'],        homeReps: '3-6', cue: 'Descente 3-5 s', homeOnly: true, harder: 'h_chinup' },
+  { id: 'h_inv_row',      name: 'Inverted Row (table)',    group: 'Back',       role: 'compound',  tier: 'secondary', equipment: 'bodyweight', needs: [],                    homeReps: '8-20', homeOnly: true },
+  { id: 'h_chinup',       name: 'Chin-up',                 group: 'Back',       role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: ['pullup_bar'],        homeReps: '4-12', homeOnly: true },
   { id: 'h_db_row',       name: 'One-Arm DB Row',          group: 'Back',       role: 'compound',  tier: 'primary',   equipment: 'dumbbell',   needs: ['dumbbell'],          homeOnly: true },
   { id: 'h_band_pull',    name: 'Band Lat Pulldown',       group: 'Back',       role: 'compound',  tier: 'secondary', equipment: 'band',       needs: ['band'],              homeOnly: true },
   { id: 'h_band_row',     name: 'Band Seated Row',         group: 'Back',       role: 'compound',  tier: 'secondary', equipment: 'band',       needs: ['band'],              homeOnly: true },
@@ -24,7 +24,7 @@ export const HOME_EXERCISES: Exercise[] = [
   { id: 'h_superman',     name: 'Superman Raise',          group: 'Back',       role: 'isolation', tier: 'accessory', equipment: 'bodyweight', needs: [],                    homeOnly: true },
 
   // Shoulders
-  { id: 'h_pike_pushup',  name: 'Pike Push-up',            group: 'Shoulders',  role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: [],                    homeOnly: true },
+  { id: 'h_pike_pushup',  name: 'Pike Push-up',            group: 'Shoulders',  role: 'compound',  tier: 'primary',   equipment: 'bodyweight', needs: [],                    homeReps: '6-15', homeOnly: true },
   { id: 'h_db_ohp_stand', name: 'Standing DB Press',       group: 'Shoulders',  role: 'compound',  tier: 'primary',   equipment: 'dumbbell',   needs: ['dumbbell'],          homeOnly: true },
   { id: 'h_band_ohp',     name: 'Band Overhead Press',     group: 'Shoulders',  role: 'compound',  tier: 'secondary', equipment: 'band',       needs: ['band'],              homeOnly: true },
   { id: 'h_band_lat',     name: 'Band Lateral Raise',      group: 'Shoulders',  role: 'isolation', tier: 'secondary', equipment: 'band',       needs: ['band'],              homeOnly: true },
@@ -54,7 +54,7 @@ export const HOME_EXERCISES: Exercise[] = [
   { id: 'h_band_rdl',     name: 'Band Romanian Deadlift',  group: 'Hamstrings', role: 'compound',  tier: 'secondary', equipment: 'band',       needs: ['band'],              homeOnly: true },
   { id: 'h_kb_swing',     name: 'Kettlebell Swing',        group: 'Hamstrings', role: 'compound',  tier: 'secondary', equipment: 'kettlebell', needs: ['kettlebell'],        homeOnly: true },
   { id: 'h_sl_rdl_bw',    name: 'Single-Leg RDL (BW)',     group: 'Hamstrings', role: 'compound',  tier: 'secondary', equipment: 'bodyweight', needs: [],                    homeOnly: true, harder: 'h_nordic' },
-  { id: 'h_nordic',       name: 'Assisted Nordic Curl',    group: 'Hamstrings', role: 'isolation', tier: 'secondary', equipment: 'bodyweight', needs: [],                    homeOnly: true },
+  { id: 'h_nordic',       name: 'Assisted Nordic Curl',    group: 'Hamstrings', role: 'isolation', tier: 'secondary', equipment: 'bodyweight', needs: [],                    homeReps: '4-8', cue: 'Descente la plus lente possible', homeOnly: true },
   { id: 'h_slider_curl',  name: 'Sliding Leg Curl',        group: 'Hamstrings', role: 'isolation', tier: 'accessory', equipment: 'bodyweight', needs: [],                    homeOnly: true, harder: 'h_nordic' },
 
   // Glutes
