@@ -165,6 +165,21 @@ input[type=range]::-moz-range-thumb {
   to   { opacity: 1; transform: none; }
 }
 .anim-screen { animation: screenIn 380ms var(--ease-snap) both; }
+/* Ligne de scan lime qui balaie l'écran à chaque changement d'onglet */
+@keyframes sweep {
+  0%   { transform: translateY(0); opacity: 1; }
+  80%  { opacity: 0.9; }
+  100% { transform: translateY(70vh); opacity: 0; }
+}
+.anim-screen::before {
+  content: '';
+  position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px 2px rgba(198, 240, 66, 0.6);
+  pointer-events: none;
+  z-index: 50;
+  animation: sweep 650ms var(--ease-snap) both;
+}
 
 /* Liste d'exercices : entrée décalée (delay via --i) */
 @keyframes rowIn {
@@ -249,4 +264,5 @@ input[type=range]::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   .anim-screen, .anim-row, .anim-scan, .anim-fade-up { animation-name: backdropIn; }
   .loader-track::after, .pulse-accent, .anim-blink { animation: none; }
+  .anim-screen::before { display: none; }
 }
