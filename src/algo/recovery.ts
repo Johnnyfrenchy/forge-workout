@@ -1,5 +1,7 @@
-import type { Session, ExerciseEntry } from '../data/constants'
+import type { Session, ExerciseEntry, Exercise } from '../data/constants'
+import { EXERCISES } from '../data/exercises'
 import { restSecondsFor } from './rest'
+import { buildExerciseEntry } from './exerciseSelector'
 
 export function daysSinceLastSession(sessions: Session[]): number {
   const completed = sessions.filter(s => s.completed)
@@ -179,19 +181,24 @@ export function applyRampPhase(
       ? restSecondsFor({ group: ex.group, role: ex.role, repsTarget: adjustedReps })
       : ex.restSeconds
 
-    const setsDiff = ex.sets - adjustedSets
-    const rpeDiff  = (ex.rpeTarget - adjustedRpe).toFixed(1)
-    const setNote  = setsDiff > 0 ? ` · ${adjustedSets}×${ex.sets} sets` : ''
-    const repNote  = adjustedReps !== ex.repsTarget ? ` · ${adjustedReps} reps` : ''
-
     return {
       ...ex,
       sets: adjustedSets,
       rpeTarget: adjustedRpe,
       repsTarget: adjustedReps,
       restSeconds: adjustedRest,
-      progressionNote: `${header} · Phase ${p + 1}/4 — ${phaseLabel} (RPE -${rpeDiff}${setNote}${repNote})`,
       onboardingAdjusted: true,
+    }
+  }
+
+  // Note écrite APRÈS tous les plafonds (sets max, sets totaux, finisher) pour afficher les vrais chiffres
+  const withNote = (orig: ExerciseEntry, final: ExerciseEntry): ExerciseEntry => {
+    const rpeDiff = (orig.rpeTarget - final.rpeTarget).toFixed(1)
+    const setNote = final.sets < orig.sets ? ` · ${final.sets} sets au lieu de ${orig.sets}` : ''
+    const repNote = final.repsTarget !== orig.repsTarget ? ` · ${final.repsTarget} reps` : ''
+    return {
+      ...final,
+      progressionNote: `${header} · Phase ${p + 1}/4 — ${phaseLabel} (RPE -${rpeDiff}${setNote}${repNote})`,
     }
   }
 
@@ -205,11 +212,11 @@ export function applyRampPhase(
     ? selectForPhase(main.map(m => m.ex), maxExos, Math.ceil(maxExos / 2)).map(k => main[k])
     : main
   const mainSets = capTotalSets(selected.map(m => adjust(m.ex)), MAX_TOTAL_SETS_BY_PHASE[p])
-  const mainOut  = selected.map((m, k) => ({ i: m.i, ex: mainSets[k] }))
+  const mainOut  = selected.map((m, k) => ({ i: m.i, ex: withNote(m.ex, mainSets[k]) }))
 
   const finisherOut = (p <= 1 ? finisher.slice(0, 1) : finisher).map(({ ex, i }) => {
     const adj = adjust(ex)
-    return { i, ex: p <= 1 ? { ...adj, sets: Math.min(adj.sets, FINISHER_SETS_EARLY) } : adj }
+    return { i, ex: withNote(ex, p <= 1 ? { ...adj, sets: Math.min(adj.sets, FINISHER_SETS_EARLY) } : adj) }
   })
 
   return [...mainOut, ...finisherOut].sort((a, b) => a.i - b.i).map(o => o.ex)
@@ -250,6 +257,33 @@ export function getReturnRampPhase(sessions: Session[], now = Date.now()): numbe
 }
 
 /**
+ * Variantes lestées déconseillées en phases 1-2 de rampe (technique + charge additionnelle) :
+ * remplacées par la première alternative disponible, sans charge ou guidée.
+ */
+const RAMP_SUBSTITUTES: Record<string, readonly string[]> = {
+  pullup: ['lat_pull', 'cable_row', 'tbar_row'],
+  dip:    ['chest_press_m', 'db_bench', 'incl_db'],
+}
+
+export function applyRampSubstitutions(
+  exercises: ExerciseEntry[],
+  phase: number,
+  sessions: Session[],
+  pool: readonly Exercise[] = EXERCISES,
+): ExerciseEntry[] {
+  if (phase > 1) return exercises
+  const used = new Set(exercises.map(e => e.id))
+  return exercises.map(ex => {
+    const alts = RAMP_SUBSTITUTES[ex.id]
+    if (!alts) return ex
+    const def = alts.map(id => pool.find(e => e.id === id)).find(e => e && !used.has(e.id))
+    if (!def) return ex
+    used.add(def.id)
+    return buildExerciseEntry(def, ex.style ?? 'hyper', sessions, 'upper')
+  })
+}
+
+/**
  * Rampe complète : onboarding (12 premières séances) + reprise après pause.
  * Si les deux s'appliquent, la phase la plus prudente l'emporte.
  */
@@ -257,15 +291,17 @@ export function applyTrainingRamp(
   exercises: ExerciseEntry[],
   sessions: Session[],
   now = Date.now(),
+  pool: readonly Exercise[] = EXERCISES,
 ): ExerciseEntry[] {
   const completedCount = sessions.filter(s => s.completed).length
   const onboardingPhase = getOnboardingPhase(completedCount)
   const returnPhase = getReturnRampPhase(sessions, now)
 
   if (returnPhase !== null && (onboardingPhase === null || returnPhase < onboardingPhase)) {
-    return applyRampPhase(exercises, returnPhase, '↗ Reprise après pause')
+    return applyRampPhase(applyRampSubstitutions(exercises, returnPhase, sessions, pool), returnPhase, '↗ Reprise après pause')
   }
-  return applyOnboardingRamp(exercises, completedCount)
+  if (onboardingPhase === null) return exercises
+  return applyOnboardingRamp(applyRampSubstitutions(exercises, onboardingPhase, sessions, pool), completedCount)
 }
 
 /** Retourne true si la séance est encore en période d'onboarding. */
