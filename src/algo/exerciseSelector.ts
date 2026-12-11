@@ -1,6 +1,6 @@
 import { ALL_EXERCISES as EXERCISES } from '../data/library'
 import { isAvailable, isUnloaded, HOME_REPS_OVERRIDES } from '../data/gear'
-import type { EquipmentContext } from '../data/gear'
+import type { EquipmentContext, Location } from '../data/gear'
 import { computeProgression } from './progression'
 import { restSecondsFor } from './rest'
 import type { Session, ExerciseEntry, LoggedExercise } from '../data/constants'
@@ -101,8 +101,16 @@ export function pickRotating(
   return unused.length > 0 ? unused[0] : pool[0]
 }
 
-export function findLastExerciseLog(sessions: Session[], exerciseId: string): LoggedExercise | null {
-  const completed = sessions.filter(s => s.completed).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+/**
+ * Dernier log d'un exo. Avec `location`, ne regarde que les séances de ce lieu :
+ * les haltères de la maison et ceux de la salle n'ont pas les mêmes charges,
+ * l'historique de l'un ne doit pas fausser la progression de l'autre.
+ * Séances sans `location` (historique antérieur au mode Maison) = salle.
+ */
+export function findLastExerciseLog(sessions: Session[], exerciseId: string, location?: Location): LoggedExercise | null {
+  const completed = sessions
+    .filter(s => s.completed && (!location || (s.location ?? 'gym') === location))
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   for (const s of completed) {
     const ex = (s.loggedExercises || []).find(e => e.id === exerciseId)
     if (ex) return ex
@@ -121,7 +129,9 @@ export function buildExerciseEntry(
   // Maison : un exo sans charge externe ne peut pas être travaillé en 5-6 reps
   // → paramètres hyper même les jours Heavy.
   if (home && style === 'heavy' && isUnloaded(exerciseDef)) style = 'hyper'
-  const lastLog = findLastExerciseLog(sessions, exerciseDef.id)
+  // Historique propre au lieu (haltères maison ≠ salle, dips lestés en salle / PDC à la maison).
+  // Gainage : même exécution partout, historique partagé.
+  const lastLog = findLastExerciseLog(sessions, exerciseDef.id, exerciseDef.group === 'Core' ? undefined : (home ? 'home' : 'gym'))
 
   let sets: number, repsTarget: string, restSeconds: number, rpeTarget: number, repUnit: 'reps' | 'sec'
 
@@ -250,7 +260,14 @@ export function buildExercises(
       const hPool = comp.filter(e => !isVerticalPull(e.id))
       const v = pick(pickRotating(vPool, group, sessions, 'primary') ?? pickRotating(vPool, group, sessions, 'secondary'))
       const h = pick(pickRotating(hPool, group, sessions, 'primary') ?? pickRotating(hPool, group, sessions, 'secondary'))
-      for (const ex of [v, h]) if (ex) result.push(buildExerciseEntry(ex, style, sessions, focus, home, ctx.maxDumbbellKg))
+      // Alternance : si la dernière séance dos a commencé par un tirage vertical, l'horizontal passe devant
+      // (la rampe ne garde parfois qu'un exo dos : les deux patrons tournent d'une séance à l'autre).
+      const lastBack = sessions.filter(s => s.completed)
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        .map(s => (s.exercises || []).find(e => e.group === 'Back'))
+        .find(Boolean)
+      const order = lastBack && isVerticalPull(lastBack.id) ? [h, v] : [v, h]
+      for (const ex of order) if (ex) result.push(buildExerciseEntry(ex, style, sessions, focus, home, ctx.maxDumbbellKg))
       if (!v && !h) {
         const any = pick(pickRotating(pool, group, sessions, 'accessory'))
         if (any) result.push(buildExerciseEntry(any, style, sessions, focus, home, ctx.maxDumbbellKg))
