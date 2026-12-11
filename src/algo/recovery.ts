@@ -261,8 +261,9 @@ export function getReturnRampPhase(sessions: Session[], now = Date.now()): numbe
  * remplacées par la première alternative disponible, sans charge ou guidée.
  */
 const RAMP_SUBSTITUTES: Record<string, readonly string[]> = {
-  pullup: ['lat_pull', 'cable_row', 'tbar_row'],
-  dip:    ['chest_press_m', 'db_bench', 'incl_db'],
+  // Salle d'abord ; à la maison le pool ne contient que l'accessible → alternatives sans machine
+  pullup: ['lat_pull', 'cable_row', 'tbar_row', 'h_neg_pullup', 'h_band_pull', 'h_db_row', 'h_inv_row'],
+  dip:    ['chest_press_m', 'db_bench', 'incl_db', 'h_db_floor', 'h_pushup', 'h_knee_pushup'],
 }
 
 export function applyRampSubstitutions(
@@ -279,7 +280,7 @@ export function applyRampSubstitutions(
     const def = alts.map(id => pool.find(e => e.id === id)).find(e => e && !used.has(e.id))
     if (!def) return ex
     used.add(def.id)
-    return buildExerciseEntry(def, ex.style ?? 'hyper', sessions, 'upper')
+    return buildExerciseEntry(def, ex.style ?? 'hyper', sessions, 'upper', def.homeOnly === true)
   })
 }
 

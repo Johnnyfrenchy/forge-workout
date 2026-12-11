@@ -7,6 +7,7 @@ import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, a
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
 import type { EquipmentContext } from '../data/gear'
+import { availableExercises } from '../data/library'
 
 export function equipmentContext(settings: Settings): EquipmentContext {
   return { location: settings.location ?? 'gym', homeGear: settings.homeGear ?? [], machineOnly: settings.machineOnly, maxDumbbellKg: settings.homeMaxDumbbellKg }
@@ -71,7 +72,7 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
   // 1. applyTrainingRamp    → rampe onboarding (12 premières séances) ou reprise après pause ≥ 14 j
   // 2. applyRecoveryAdjustment → ajuste selon fatigue accumulée
   // 3. applyDeloadAdjustment   → semaines de décharge
-  exercises = applyTrainingRamp(exercises, sessions)
+  exercises = applyTrainingRamp(exercises, sessions, undefined, availableExercises(ctx))
 
   const recovery = overrides.recovery || 'good'
 
@@ -119,7 +120,7 @@ export function buildSessionFromType(
   const home = ctx.location === 'home'
   const daysSince = daysSinceLastSession(sessions)
   let exs = buildExercises(t.focus, t.style, sessions, excludedGroups, ctx)
-  exs = applyTrainingRamp(exs, sessions)
+  exs = applyTrainingRamp(exs, sessions, undefined, availableExercises(ctx))
   if (daysSince > 3) {
     exs = applyRecoveryAdjustment(exs, recovery, daysSince)
   }

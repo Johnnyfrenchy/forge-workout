@@ -173,3 +173,18 @@ describe('mode maison — charge max haltères', () => {
     expect(goblet.suggestedWeight).toBeLessThanOrEqual(20)
   })
 })
+
+describe('mode maison — rampe séances 1-6', () => {
+  it('pas de machine en remplacement des tractions/dips lestés', () => {
+    const settings = { ...DEFAULT_SETTINGS, location: 'home' as const, homeGear: ['pullup_bar', 'dip_bars', 'dumbbell', 'band'] as Gear[] }
+    for (const key of ['UPPER_HEAVY', 'PULL_HEAVY', 'PUSH_HEAVY', 'FULL_A']) {
+      const s = buildSessionFromType(key, [], 'good', false, '', { location: 'home', homeGear: settings.homeGear })
+      for (const e of s.exercises) {
+        expect(['machine', 'cable'], `${key} ${e.id}`).not.toContain(e.equipment)
+        expect(['pullup', 'dip'], `${key} ${e.id}`).not.toContain(e.id)
+      }
+    }
+    const next = buildNextSession([], settings)
+    for (const e of next.exercises) expect(['machine', 'cable']).not.toContain(e.equipment)
+  })
+})
