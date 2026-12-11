@@ -8,6 +8,7 @@ import { ActiveSessionScreen } from './screens/ActiveSessionScreen'
 import { HistoryScreen } from './screens/HistoryScreen'
 import { StatsScreen } from './screens/StatsScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
+import { AnimShowcase } from './screens/AnimShowcase'
 
 function AppRoot() {
   const state = useAppState()
@@ -39,5 +40,6 @@ function AppRoot() {
 }
 
 export default function App() {
+  if (new URLSearchParams(window.location.search).has('anim')) return <AnimShowcase />
   return <AppRoot />
 }

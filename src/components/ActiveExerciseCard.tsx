@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ConfirmModal } from './ConfirmModal'
+import { ExerciseAnim } from './ExerciseAnim'
+import { patternFor } from '../anim/patterns'
 import type { ExerciseEntry } from '../data/constants'
 
 const BODYWEIGHT_IDS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof']
@@ -52,6 +54,11 @@ export function ActiveExerciseCard({
 
       {expanded && (
         <div className="border-t border-[var(--line)] p-3 anim-fade-up">
+          {patternFor(ex.id) && (
+            <div className="flex justify-center mb-3 border border-[var(--line)] bg-[var(--bg)]">
+              <ExerciseAnim exerciseId={ex.id} size={168} />
+            </div>
+          )}
           {ex.lastSession && (
             <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-3">
               → Dernière fois : {ex.lastSession.weight ? `${ex.lastSession.weight}kg × ` : ''}[{ex.lastSession.reps?.join(', ') || '?'}] · RPE {ex.lastSession.rpe?.toFixed(1) || '?'}
