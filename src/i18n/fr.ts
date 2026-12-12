@@ -222,6 +222,8 @@ export const fr = {
   'session.restName': 'Repos',
   'session.lowFreqNote': '⚠ Fréquence <1.5/sem — reprise progressive. Volume allégé, focus technique.',
   'session.allRecovering': 'Tous les groupes sont en récupération (<48h). Repos recommandé.',
+  'session.weekVolumeReached': 'Volume de la semaine atteint pour les muscles disponibles. Repos recommandé.',
+  'session.nothingPossible': 'Aucun exercice possible avec les groupes exclus et le matériel choisis. Vérifie tes réglages.',
   'session.tiredRemoved': (p: { groups: string }) => `⚠ Récup < 48 h : ${p.groups} retirés de la séance`,
   'session.someRecovering': '⚠ Certains groupes <48h de récup',
 

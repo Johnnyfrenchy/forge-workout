@@ -216,6 +216,8 @@ export const en: Messages = {
   'session.restName': 'Rest',
   'session.lowFreqNote': '⚠ Frequency <1.5/wk — gradual return. Lighter volume, technique focus.',
   'session.allRecovering': 'All groups are still recovering (<48h). Rest recommended.',
+  'session.weekVolumeReached': 'Weekly volume reached for the available muscles. Rest recommended.',
+  'session.nothingPossible': 'No exercise possible with the excluded groups and selected equipment. Check your settings.',
   'session.tiredRemoved': p => `⚠ Recovery < 48 h: ${p.groups} removed from the session`,
   'session.someRecovering': '⚠ Some groups have <48h of recovery',
 

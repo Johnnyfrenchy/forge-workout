@@ -174,7 +174,7 @@ export function buildExerciseEntry(
   }
 
   // Maison : plafond de charge des haltères → au plafond, on progresse en reps (jusqu'à 20)
-  if (home && maxDumbbellKg && exerciseDef.equipment === 'dumbbell') {
+  if (home && maxDumbbellKg && maxDumbbellKg > 0 && exerciseDef.equipment === 'dumbbell') {
     if (lastLog?.weight != null && lastLog.weight >= maxDumbbellKg) {
       repsTarget = `${repsTarget.split('-')[0]}-${HOME_CAPPED_HIGH}`
       progression.suggestedWeight = maxDumbbellKg
@@ -231,7 +231,15 @@ export function buildExercises(
           .filter(id => !findLastExerciseLog(sessions, id))
       : [],
   )
-  const pick = (ex: typeof EXERCISES[0] | null) => (ex && home ? upgradeIfTopped(ex, sessions, available) : ex)
+  // Variante plus dure déjà au programme (deux exos de la même échelle) : on garde l'exo d'origine
+  const chosen = new Set<string>()
+  const pick = (ex: typeof EXERCISES[0] | null) => {
+    if (!ex) return ex
+    const up = home ? upgradeIfTopped(ex, sessions, available) : ex
+    const out = chosen.has(up.id) ? (chosen.has(ex.id) ? null : ex) : up
+    if (out) chosen.add(out.id)
+    return out
+  }
   const groups = groupsForFocus(focus).filter(g => !excludedGroups.includes(g))
   const mainGroups = (MAIN_GROUPS_BY_FOCUS[focus] || []).filter(g => !excludedGroups.includes(g))
   const result: ExerciseEntry[] = []
@@ -304,7 +312,7 @@ export function buildExercises(
   const capped = capSessionVolume(result, volumeCap, rollingWeekVolume(sessions, undefined, activities)).slice(0, maxExos)
 
   // Core finisher
-  const corePool = available.filter(e => e.group === 'Core' && !locked.has(e.id))
+  const corePool = excludedGroups.includes('Core') ? [] : available.filter(e => e.group === 'Core' && !locked.has(e.id))
   // Tier core unique : rotation sur tout le pool, indépendante du style
   const coreEx = pickRotating(corePool, 'Core', sessions, 'core') ?? corePool[0]
   if (coreEx) capped.push(buildExerciseEntry(coreEx, 'hyper', sessions, focus, home, ctx.maxDumbbellKg))

@@ -11,11 +11,13 @@ export function hoursSinceGroupTrained(sessions: Session[], group: string, activ
 
 function liftHoursSince(sessions: Session[], group: string): number {
   const completed = sessions.filter(s => s.completed)
+  const now = Date.now()
   let mostRecent = 0
   for (const s of completed) {
     if ((s.muscleGroups || []).includes(group)) {
       const t = new Date(s.date).getTime()
-      if (t > mostRecent) mostRecent = t
+      // Séance datée dans le futur (horloge fausse) : ignorée, sinon le groupe resterait bloqué
+      if (t > mostRecent && t <= now) mostRecent = t
     }
   }
   if (mostRecent === 0) return Infinity
@@ -88,6 +90,11 @@ export interface ScoredSession {
  * - Style alternation bonus corrected: same focus+style = -10, same focus diff style = +2, diff focus = +12
  */
 export function pickNextSessionType(sessions: Session[], split: string, activities: readonly Activity[] = []): ScoredSession {
+  return rankSessionTypes(sessions, split, activities)[0]
+}
+
+/** Types de séance du split, du meilleur au moins bon (reposés d'abord). */
+export function rankSessionTypes(sessions: Session[], split: string, activities: readonly Activity[] = []): ScoredSession[] {
   const completed = sessions
     .filter(s => s.completed)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -138,5 +145,5 @@ export function pickNextSessionType(sessions: Session[], split: string, activiti
   })
 
   scored.sort((a, b) => b.score - a.score)
-  return scored[0]
+  return scored
 }
