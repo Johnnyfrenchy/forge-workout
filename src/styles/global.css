@@ -1,4 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Archivo+Black&family=Archivo:wght@400;500;600;700;900&display=swap');
+/* Polices auto-hébergées (sous-ensemble latin) : dispo hors ligne, pas d'appel Google */
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 400 900; font-display: swap; src: url('/fonts/archivo.woff2') format('woff2'); }
+@font-face { font-family: 'Archivo Black'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/archivo-black.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/jetbrains-mono.woff2') format('woff2'); }
 
 @tailwind base;
 @tailwind components;

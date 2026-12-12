@@ -42,6 +42,11 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   })
 }
 
+/** false seulement si le navigateur sait qu'il est hors ligne */
+function online(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false
+}
+
 function errCode(e: unknown): string {
   return typeof e === 'object' && e && 'code' in e ? String((e as { code: unknown }).code) : ''
 }
@@ -55,8 +60,16 @@ export class Store {
   private listeners = new Set<() => void>()
   private snap: SyncSnapshot = { enabled: FIREBASE_ENABLED, account: null, pending: 0 }
 
-  async init(): Promise<void> {
-    if (!FIREBASE_ENABLED || this._firebaseOn) return
+  private initing: Promise<void> | null = null
+
+  /** Idempotent ; peut être relancé au retour du réseau si le 1er essai a échoué. */
+  init(): Promise<void> {
+    if (!FIREBASE_ENABLED || this._firebaseOn) return Promise.resolve()
+    this.initing ??= this.doInit().finally(() => { this.initing = null })
+    return this.initing
+  }
+
+  private async doInit(): Promise<void> {
     try {
       const { auth, fs } = initFirebase()
       this.auth = auth
@@ -153,9 +166,14 @@ export class Store {
     return { sessions, settings, currentSession, activities }
   }
 
+  /** Données de l'appareil, sans réseau (démarrage instantané, hors ligne). */
+  loadLocal(): AppData {
+    return this.readLocal()
+  }
+
   async loadAll(): Promise<AppData> {
     const local = this.readLocal()
-    if (!this._firebaseOn || !this.fs || !this.uid) return local
+    if (!this._firebaseOn || !this.fs || !this.uid || !online()) return local
     const uid = this.uid
     try {
       const cloud = await withTimeout(this.fetchCloud(this.fs, uid), 10000)
@@ -184,14 +202,16 @@ export class Store {
   }
 
   private async doFlush(): Promise<void> {
-    if (!this._firebaseOn || !this.fs || !this.uid) return
+    if (!this._firebaseOn || !this.fs || !this.uid || !online()) return
     const fs = this.fs
     const uid = this.uid
     // On n'écrit dans un compte que si le local est bien son miroir
     if (localStorage.getItem(SYNC_UID_KEY) !== uid) return
     for (const op of this.readOutbox()) {
       if (this.uid !== uid) return
-      await this.pushOp(fs, uid, op, this.readLocal())
+      // Sans persistance Firestore, setDoc hors ligne ne rend jamais la main :
+      // on abandonne au bout de 20 s, l'op reste dans la file pour le prochain essai.
+      await withTimeout(this.pushOp(fs, uid, op, this.readLocal()), 20000)
       this.writeOutbox(dequeue(this.readOutbox(), op))
       this.emit()
     }
