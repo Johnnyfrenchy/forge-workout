@@ -378,7 +378,7 @@ export const fr = {
   'acc.err.domain': "Domaine de l'app non autorisé dans Firebase.",
   'acc.err.tooMany': 'Trop de tentatives, réessaie plus tard.',
   'acc.err.generic': (p: { code: string }) => `Erreur de connexion (${p.code}).`,
-  'onb.haveAccount': "J'AI DÉJÀ UN COMPTE",
+  'onb.skipAccount': 'CONTINUER SANS COMPTE →',
 
   // ── Fiche exercice (tap sur l'animation) ─────────────────────────────────
   'guide.open': "Ouvrir la fiche de l'exercice",
