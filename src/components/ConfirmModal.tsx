@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
 
 interface Props {
@@ -25,7 +26,9 @@ export function ConfirmModal({
     return () => { document.body.style.overflow = prev }
   }, [])
 
-  return (
+  // Portail vers <body> : un parent animé (transform) ferait sinon
+  // de « fixed » un positionnement relatif à la carte (modale trop basse sur iOS).
+  return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center p-4 anim-backdrop"
       style={{
@@ -58,6 +61,7 @@ export function ConfirmModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

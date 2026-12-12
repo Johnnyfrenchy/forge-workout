@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { ExerciseAnim } from './ExerciseAnim'
 import { useT, exerciseGuide, exerciseCue } from '../i18n'
 
@@ -29,7 +30,9 @@ export function ExerciseGuideModal({ exerciseId, name, cue, onClose }: Props) {
     ? ([['guide.how', guide.how], ['guide.tips', guide.tips], ['guide.avoid', guide.avoid]] as const)
     : []
 
-  return (
+  // Portail vers <body> : un parent animé (transform) ferait sinon
+  // de « fixed » un positionnement relatif à la carte (modale trop basse sur iOS).
+  return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center p-4 anim-backdrop"
       style={{
@@ -44,7 +47,7 @@ export function ExerciseGuideModal({ exerciseId, name, cue, onClose }: Props) {
         aria-modal="true"
         aria-label={name}
         className="w-full max-w-md card-accent anim-scan flex flex-col"
-        style={{ maxHeight: '100%' }}
+        style={{ maxHeight: '100%', minHeight: 0 }}
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 p-4 pb-3 border-b border-[var(--line)]">
@@ -55,7 +58,7 @@ export function ExerciseGuideModal({ exerciseId, name, cue, onClose }: Props) {
           <button onClick={onClose} aria-label={t('guide.close')} className="font-mono text-sm text-[var(--ink-dim)] px-2 py-1 -mr-2 -mt-1">✕</button>
         </div>
 
-        <div className="overflow-y-auto">
+        <div className="overflow-y-auto min-h-0">
           <div className="flex justify-center border-b border-[var(--line)] bg-[var(--bg)] py-2">
             <ExerciseAnim exerciseId={exerciseId} size={264} />
           </div>
@@ -77,6 +80,7 @@ export function ExerciseGuideModal({ exerciseId, name, cue, onClose }: Props) {
           <button onClick={onClose} className="btn btn-ghost w-full">{t('guide.close')}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
