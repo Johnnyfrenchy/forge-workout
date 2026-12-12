@@ -30,6 +30,7 @@ export const fr = {
   'lang.hint': 'Interface, notes de progression et onboarding',
   'lang.fr': 'FRANÇAIS',
   'lang.en': 'ENGLISH',
+  'lang.pt': 'PORTUGUÊS',
 
   // ── Onboarding ────────────────────────────────────────────────────────────
   'onb.subtitle': 'WORKOUT PROTOCOL / v1',
@@ -241,6 +242,7 @@ export const fr = {
   'rec.shortBreak': (p: { days: number }) => `↓ Reprise après ${p.days}j — poids -15%`,
   'ramp.returnHeader': '↗ Reprise après pause',
   'ramp.onboardingHeader': (p: { n: number; total: number }) => `↗ Séance ${p.n}/${p.total}`,
+  'ramp.phase': (p: { n: number }) => `Phase ${p.n}/4`,
   'ramp.phaseLabel': (p: { phase: number }) => [
     'volume allégé — technique prioritaire',
     'montée progressive',
