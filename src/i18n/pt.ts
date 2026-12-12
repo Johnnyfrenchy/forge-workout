@@ -372,7 +372,7 @@ export const pt: Messages = {
   'acc.err.domain': 'Domínio da app não autorizado no Firebase.',
   'acc.err.tooMany': 'Demasiadas tentativas, tenta mais tarde.',
   'acc.err.generic': p => `Erro de início de sessão (${p.code}).`,
-  'onb.haveAccount': 'JÁ TENHO CONTA',
+  'onb.skipAccount': 'CONTINUAR SEM CONTA →',
 
   // ── Ficha do exercício (toque na animação) ───────────────────────────────
   'guide.open': 'Abrir a ficha do exercício',

@@ -371,7 +371,7 @@ export const en: Messages = {
   'acc.err.domain': 'App domain not authorized in Firebase.',
   'acc.err.tooMany': 'Too many attempts, try again later.',
   'acc.err.generic': p => `Sign-in error (${p.code}).`,
-  'onb.haveAccount': 'I ALREADY HAVE AN ACCOUNT',
+  'onb.skipAccount': 'CONTINUE WITHOUT AN ACCOUNT →',
 
   // ── Exercise guide (tap on the animation) ────────────────────────────────
   'guide.open': 'Open the exercise guide',

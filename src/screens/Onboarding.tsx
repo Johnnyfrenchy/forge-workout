@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useState, useSyncExternalStore } from 'react'
 import { useApp } from '../hooks/useApp'
 import { Logo } from '../components/Logo'
 import type { Settings } from '../data/constants'
@@ -7,6 +7,7 @@ import { GearPicker } from '../components/GearPicker'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { AccountPanel } from '../components/AccountPanel'
 import { FIREBASE_ENABLED } from '../storage/firebase'
+import { store } from '../storage/store'
 import { useT, useLang, setLang } from '../i18n'
 
 export function Onboarding() {
@@ -14,7 +15,8 @@ export function Onboarding() {
   const t = useT()
   const lang = useLang()
   const [step, setStep] = useState(0)
-  const [showAccount, setShowAccount] = useState(false)
+  const sync = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const signedIn = !!sync.account && !sync.account.anonymous
   const [data, setData] = useState<{
     weeklyTarget: number
     adaptiveDeload: boolean
@@ -50,16 +52,23 @@ export function Onboarding() {
               <div className="mt-8">
                 <LanguageToggle value={lang} onChange={setLang} />
               </div>
-              <div className="mt-4">
-                <button onClick={() => setStep(1)} className="btn btn-primary w-full">{t('onb.s0.start')}</button>
-              </div>
-              {FIREBASE_ENABLED && (
-                <div className="mt-3">
-                  {!showAccount ? (
-                    <button onClick={() => setShowAccount(true)} className="btn btn-ghost w-full text-xs">{t('onb.haveAccount')}</button>
+              {FIREBASE_ENABLED ? (
+                <>
+                  <div className="card p-4 mt-4"><AccountPanel /></div>
+                  {signedIn ? (
+                    <button onClick={() => setStep(1)} className="btn btn-primary w-full mt-4">{t('onb.s0.start')}</button>
                   ) : (
-                    <div className="card p-4"><AccountPanel defaultMode="signIn" /></div>
+                    <button
+                      onClick={() => setStep(1)}
+                      className="w-full mt-4 py-2 font-mono text-[10px] tracking-widest text-[var(--ink-dim)] underline"
+                    >
+                      {t('onb.skipAccount')}
+                    </button>
                   )}
+                </>
+              ) : (
+                <div className="mt-4">
+                  <button onClick={() => setStep(1)} className="btn btn-primary w-full">{t('onb.s0.start')}</button>
                 </div>
               )}
             </>
