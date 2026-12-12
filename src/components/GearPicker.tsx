@@ -15,16 +15,16 @@ export function GearPicker({ gear, maxDumbbellKg, onChange }: Props) {
   return (
     <div>
       <div className="grid grid-cols-2 gap-1.5">
-        {GEAR_LIST.map(g => {
-          const owned = gear.includes(g.id)
+        {GEAR_LIST.map(id => {
+          const owned = gear.includes(id)
           return (
             <button
-              key={g.id}
+              key={id}
               type="button"
-              onClick={() => onChange({ homeGear: owned ? gear.filter(x => x !== g.id) : [...gear, g.id] })}
+              onClick={() => onChange({ homeGear: owned ? gear.filter(x => x !== id) : [...gear, id] })}
               className={`p-2 border text-left font-mono text-[10px] transition-colors ${owned ? 'border-[var(--accent)] text-[var(--accent)]' : 'border-[var(--line)] text-[var(--ink-dim)]'}`}
             >
-              {owned ? '✓ ' : '+ '}{t(`gear.${g.id}` as const).toUpperCase()}
+              {owned ? '✓ ' : '+ '}{t(`gear.${id}` as const).toUpperCase()}
             </button>
           )
         })}

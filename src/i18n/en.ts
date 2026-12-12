@@ -28,6 +28,7 @@ export const en: Messages = {
   'lang.hint': 'Interface, progression notes and onboarding',
   'lang.fr': 'FRANÇAIS',
   'lang.en': 'ENGLISH',
+  'lang.pt': 'PORTUGUÊS',
 
   // ── Onboarding ────────────────────────────────────────────────────────────
   'onb.subtitle': 'WORKOUT PROTOCOL / v1',
@@ -235,6 +236,7 @@ export const en: Messages = {
   'rec.shortBreak': p => `↓ Back after ${p.days}d — weight -15%`,
   'ramp.returnHeader': '↗ Back after a break',
   'ramp.onboardingHeader': p => `↗ Session ${p.n}/${p.total}`,
+  'ramp.phase': p => `Phase ${p.n}/4`,
   'ramp.phaseLabel': p => [
     'lighter volume — technique first',
     'gradual build-up',

@@ -5,7 +5,7 @@ import { rollingWeekVolume } from '../../src/algo/volume'
 import { buildNextSession } from '../../src/algo/sessionBuilder'
 import { SPORTS, SPORT_IDS } from '../../src/data/sports'
 import type { Activity } from '../../src/data/sports'
-import { MUSCLE_GROUPS, SPLITS } from '../../src/data/constants'
+import { SPLIT_GROUPS, SPLITS } from '../../src/data/constants'
 import { DEFAULT_SETTINGS, daysAgoISO, makeSession } from '../helpers'
 import { translate } from '../../src/i18n'
 
@@ -14,7 +14,7 @@ const act = (o: Partial<Activity>): Activity => ({ id: 'a', date: hoursAgo(2), s
 
 describe('table des sports', () => {
   it('ne cite que des groupes musculaires de l\'appli, poids entre 0 et 1', () => {
-    const groups = new Set<string>(Object.values(MUSCLE_GROUPS))
+    const groups = new Set<string>([...SPLIT_GROUPS.UPPER, ...SPLIT_GROUPS.LOWER, 'Core'])
     for (const id of SPORT_IDS) {
       for (const [g, w] of Object.entries(SPORTS[id].load)) {
         expect(groups.has(g), `${id}.${g}`).toBe(true)
@@ -23,8 +23,8 @@ describe('table des sports', () => {
       for (const g of Object.keys(SPORTS[id].setsPerHour ?? {})) expect(groups.has(g), `${id}.${g}`).toBe(true)
     }
   })
-  it('chaque sport a son libellé fr et en', () => {
-    for (const id of SPORT_IDS) for (const l of ['fr', 'en'] as const) expect(translate(l, `sport.${id}` as const)).toBeTruthy()
+  it('chaque sport a son libellé fr, en et pt', () => {
+    for (const id of SPORT_IDS) for (const l of ['fr', 'en', 'pt'] as const) expect(translate(l, `sport.${id}` as const)).toBeTruthy()
   })
 })
 

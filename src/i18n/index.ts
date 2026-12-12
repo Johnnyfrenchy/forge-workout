@@ -1,31 +1,33 @@
 import { useSyncExternalStore } from 'react'
 import { fr } from './fr'
 import { en } from './en'
+import { pt } from './pt'
 
 // ── Module i18n maison, sans dépendance ─────────────────────────────────────
 // - fr.ts est la référence : en.ts doit avoir exactement les mêmes clés et
-//   les mêmes paramètres (vérifié par le type Messages).
+//   les mêmes paramètres (vérifié par le type Messages). Idem pour pt.ts
+//   (portugais européen, pt-PT).
 // - La langue courante est un état global (lu aussi par l'algo, qui produit
 //   les notes de progression) ; les composants s'y abonnent via useT().
 
-export type Lang = 'fr' | 'en'
-export const LANGS: readonly Lang[] = ['fr', 'en']
+export type Lang = 'fr' | 'en' | 'pt'
+export const LANGS: readonly Lang[] = ['fr', 'en', 'pt']
 
 type Widen<T> = T extends (p: infer P) => string ? (p: P) => string : string
 export type Messages = { [K in keyof typeof fr]: Widen<(typeof fr)[K]> }
 export type MessageKey = keyof Messages
 type Args<K extends MessageKey> = Messages[K] extends (p: infer P) => string ? [params: P] : []
 
-const DICTS: Record<Lang, Messages> = { fr, en }
+const DICTS: Record<Lang, Messages> = { fr, en, pt }
 
-/** Langue du navigateur : français si la 1re langue FR/EN trouvée est le français, sinon anglais. */
+/** Langue du navigateur : la 1re langue gérée (FR/EN/PT) trouvée ; anglais si aucune, français sans info. */
 export function detectLang(languages?: readonly string[]): Lang {
   const list = languages ?? (typeof navigator !== 'undefined'
     ? (navigator.languages?.length ? navigator.languages : [navigator.language])
     : [])
   for (const l of list) {
     const code = (l || '').toLowerCase().slice(0, 2)
-    if (code === 'fr' || code === 'en') return code
+    if ((LANGS as readonly string[]).includes(code)) return code as Lang
   }
   return list.length ? 'en' : 'fr'
 }
@@ -61,7 +63,7 @@ export function translate<K extends MessageKey>(lang: Lang, key: K, ...args: Arg
 
 /** Locale BCP 47 pour les dates. */
 export function dateLocale(lang: Lang = current): string {
-  return lang === 'fr' ? 'fr-FR' : 'en-GB'
+  return lang === 'fr' ? 'fr-FR' : lang === 'pt' ? 'pt-PT' : 'en-GB'
 }
 
 /** Langue courante, réactive (re-render au changement). */

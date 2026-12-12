@@ -13,19 +13,6 @@ export const SPLITS = {
   MAINTENANCE: 'Maintenance',
 } as const
 
-export const MUSCLE_GROUPS = {
-  CHEST: 'Chest',
-  BACK: 'Back',
-  SHOULDERS: 'Shoulders',
-  TRICEPS: 'Triceps',
-  BICEPS: 'Biceps',
-  QUADS: 'Quads',
-  HAMSTRINGS: 'Hamstrings',
-  GLUTES: 'Glutes',
-  CALVES: 'Calves',
-  CORE: 'Core',
-} as const
-
 export const SPLIT_GROUPS = {
   UPPER: ['Chest', 'Back', 'Shoulders', 'Triceps', 'Biceps'],
   LOWER: ['Quads', 'Hamstrings', 'Glutes', 'Calves'],
@@ -36,9 +23,6 @@ export const SPLIT_GROUPS = {
 } as const
 
 // ---- Types ----------------------------------------------------------------
-
-export type SplitValue = typeof SPLITS[keyof typeof SPLITS]
-export type MuscleGroup = typeof MUSCLE_GROUPS[keyof typeof MUSCLE_GROUPS]
 
 export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band'
 
@@ -120,6 +104,8 @@ export interface Session {
   /** Réponses du check-in avant séance (énergie, minutes dispo) */
   checkIn?: { energy: Energy; minutes: number | null }
   note?: string | null
+  /** Séance de repos proposée (type === 'rest') : libellé affiché */
+  name?: string
   _docId?: string
 }
 

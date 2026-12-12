@@ -213,7 +213,7 @@ export function applyRampPhase(
     const repNote = final.repsTarget !== orig.repsTarget ? ` · ${final.repsTarget} reps` : ''
     return {
       ...final,
-      progressionNote: `${header} · Phase ${p + 1}/4 — ${phaseLabel} (RPE -${rpeDiff}${setNote}${repNote})`,
+      progressionNote: `${header} · ${t('ramp.phase', { n: p + 1 })} — ${phaseLabel} (RPE -${rpeDiff}${setNote}${repNote})`,
     }
   }
 

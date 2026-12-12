@@ -6,7 +6,7 @@ import { isCheckInFresh } from '../algo/checkIn'
 import type { CheckInAnswers, Energy } from '../algo/checkIn'
 import { daysSinceLastSession } from '../algo/recovery'
 import { shouldProposeDeload } from '../algo/deload'
-import { computeFrequency, detectMesocycle } from '../algo/frequency'
+import { detectMesocycle } from '../algo/frequency'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { ExercisePreviewCard } from '../components/ExercisePreviewCard'
 import { SwapPanel } from '../components/SwapPanel'
@@ -50,7 +50,7 @@ export function TodayScreen() {
 
     // La récup du jour passe par l'énergie du check-in ; la réduction liée à la durée de pause reste automatique
     if (forcedSessionKey) {
-      return buildSessionFromType(forcedSessionKey, sessions, 'good', useDeload, forcedSplit || '', equipmentContext(settings), settings.excludedGroups || [], checkIn, activities)
+      return buildSessionFromType(forcedSessionKey, sessions, 'good', useDeload, equipmentContext(settings), settings.excludedGroups || [], checkIn, activities)
     }
 
     return buildNextSession(sessions, settings, {
@@ -128,7 +128,7 @@ export function TodayScreen() {
 
   if (!proposedSession) return null
 
-  if ((proposedSession as any).type === 'rest') {
+  if (proposedSession.type === 'rest') {
     return (
       <div className="p-4 max-w-screen-md mx-auto">
         <ActivityBar />
@@ -252,7 +252,7 @@ export function TodayScreen() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="font-mono text-[10px] text-[var(--info)] tracking-widest">{t('today.mesoTitle', { weeks: mesocycle.weeks })}</div>
-              <div className="text-xs text-[var(--ink-dim)] mt-1">{t('today.mesoBody', { weeks: mesocycle.weeks, split: mesocycle.split })}</div>
+              <div className="text-xs text-[var(--ink-dim)] mt-1">{t('today.mesoBody', { weeks: mesocycle.weeks, split: mesocycle.split ?? '' })}</div>
             </div>
             <button onClick={() => setDismissMesocycle(true)} className="btn btn-ghost text-[10px] shrink-0">{t('common.ok')}</button>
           </div>

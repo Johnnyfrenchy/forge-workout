@@ -5,7 +5,7 @@ import { buildExercises } from '../../src/algo/exerciseSelector'
 import { SPLITS } from '../../src/data/constants'
 import { makeSession, daysAgoISO, DEFAULT_SETTINGS } from '../helpers'
 
-const fullA = () => buildSessionFromType('FULL_A', [], 'good', false, SPLITS.FULL_BODY)
+const fullA = () => buildSessionFromType('FULL_A', [], 'good', false)
 
 describe('rampe — note de sets', () => {
   it('affiche « N sets au lieu de M », jamais « N×M »', () => {
@@ -51,7 +51,7 @@ describe('rampe — pas de variantes lestées en phases 1-2', () => {
 
   it('hors rampe (≥ 12 séances), le pull-up reste proposé', () => {
     const sessions = Array.from({ length: 12 }, (_, i) => makeSession({ date: daysAgoISO(30 - i * 2), exercises: [] }))
-    const s = buildSessionFromType('FULL_A', sessions, 'good', false, SPLITS.FULL_BODY)
+    const s = buildSessionFromType('FULL_A', sessions, 'good', false)
     expect(s.exercises.some(e => e.id === 'pullup')).toBe(true)
   })
 

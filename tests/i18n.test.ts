@@ -1,32 +1,35 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { fr } from '../src/i18n/fr'
 import { en } from '../src/i18n/en'
+import { pt } from '../src/i18n/pt'
 import { t, translate, setLang, getLang, detectLang, dateLocale, localizeSessionType } from '../src/i18n'
 import { computeProgression } from '../src/algo/progression'
 import { buildSessionFromType, buildNextSession } from '../src/algo/sessionBuilder'
 import { applyRecoveryAdjustment } from '../src/algo/recovery'
-import { SPLITS } from '../src/data/constants'
 import { DEFAULT_SETTINGS } from './helpers'
 
 afterEach(() => setLang('fr'))
 
 describe('dictionnaires', () => {
-  it('FR et EN ont exactement les mêmes clés', () => {
+  it('FR, EN et PT ont exactement les mêmes clés', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(fr).sort())
+    expect(Object.keys(pt).sort()).toEqual(Object.keys(fr).sort())
   })
 
   it('les valeurs ont le même type (texte ou fonction) et ne sont jamais vides', () => {
     for (const k of Object.keys(fr) as (keyof typeof fr)[]) {
       expect(typeof en[k], k).toBe(typeof fr[k])
+      expect(typeof pt[k], k).toBe(typeof fr[k])
       if (typeof fr[k] === 'string') {
         expect((fr[k] as string).length, k).toBeGreaterThan(0)
         expect((en[k] as string).length, k).toBeGreaterThan(0)
+        expect((pt[k] as string).length, k).toBeGreaterThan(0)
       }
     }
   })
 
   it('libellés de phase de rampe définis pour les 4 phases', () => {
-    for (const lang of ['fr', 'en'] as const) {
+    for (const lang of ['fr', 'en', 'pt'] as const) {
       for (let phase = 0; phase < 4; phase++) {
         expect(translate(lang, 'ramp.phaseLabel', { phase })).not.toBe('')
       }
@@ -42,7 +45,12 @@ describe('détection de la langue', () => {
   it('anglais si le navigateur est en anglais', () => {
     expect(detectLang(['en-US', 'fr-FR'])).toBe('en')
   })
-  it('ignore les langues non gérées et prend la première FR/EN', () => {
+  it('portugais si le navigateur est en portugais (pt-PT ou pt-BR)', () => {
+    expect(detectLang(['pt-PT', 'en-US'])).toBe('pt')
+    expect(detectLang(['pt-BR'])).toBe('pt')
+    expect(detectLang(['de-DE', 'pt'])).toBe('pt')
+  })
+  it('ignore les langues non gérées et prend la première FR/EN/PT', () => {
     expect(detectLang(['de-DE', 'fr-FR'])).toBe('fr')
   })
   it('anglais si aucune langue gérée, français sans info', () => {
@@ -67,6 +75,7 @@ describe('t()', () => {
   it('locale de date', () => {
     expect(dateLocale('fr')).toBe('fr-FR')
     expect(dateLocale('en')).toBe('en-GB')
+    expect(dateLocale('pt')).toBe('pt-PT')
   })
 })
 
@@ -80,7 +89,7 @@ describe('notes de l\'algo traduites', () => {
 
   it('rampe onboarding : en-tête et sets', () => {
     setLang('en')
-    const s = buildSessionFromType('FULL_A', [], 'good', false, SPLITS.FULL_BODY)
+    const s = buildSessionFromType('FULL_A', [], 'good', false)
     const notes = s.exercises.map(e => e.progressionNote ?? '')
     expect(notes.every(n => n.startsWith('↗ Session 1/12 · Phase 1/4 — lighter volume'))).toBe(true)
     expect(notes.some(n => /2 sets instead of 4/.test(n))).toBe(true)
@@ -89,7 +98,7 @@ describe('notes de l\'algo traduites', () => {
 
   it('reprise après pause', () => {
     setLang('en')
-    const s = buildSessionFromType('FULL_A', [], 'good', false, SPLITS.FULL_BODY)
+    const s = buildSessionFromType('FULL_A', [], 'good', false)
     const out = applyRecoveryAdjustment(s.exercises, 'good', 25)
     expect(out[0].progressionNote).toBe('⚠ Back after 25d — weight -40%')
   })
@@ -109,6 +118,9 @@ describe('localizeSessionType', () => {
     setLang('fr')
     expect(localizeSessionType('Push Hyper · Home')).toBe('Push Hyper · Maison')
     expect(localizeSessionType('Legs Power')).toBe('Legs Power')
+    setLang('pt')
+    expect(localizeSessionType('Reprise Full Body · Maison')).toBe('Regresso Full Body · Casa')
+    expect(localizeSessionType('Upper Heavy · Home')).toBe('Upper Heavy · Casa')
   })
 })
 
@@ -130,5 +142,16 @@ describe('textes des PR check-in / sons / maison', () => {
     setLang('en')
     expect(exerciseCue('h_archer', 'Reps par côté')).toBe('Reps per side')
     expect(exerciseCue('inconnu', 'texte')).toBe('texte')
+  })
+})
+
+describe('portugais', () => {
+  it('t() et notes de l\'algo en portugais', () => {
+    setLang('pt')
+    expect(t('today.start')).toBe('→ INICIAR TREINO')
+    expect(computeProgression(null, '8-12', 3).note).toBe('Primeira vez — escolhe uma carga técnica')
+    const s = buildSessionFromType('FULL_A', [], 'good', false)
+    const notes = s.exercises.map(e => e.progressionNote ?? '')
+    expect(notes.every(n => n.startsWith('↗ Treino 1/12 · Fase 1/4 — volume mais leve'))).toBe(true)
   })
 })

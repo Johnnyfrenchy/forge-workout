@@ -36,6 +36,13 @@ describe('critique #4 — Maintenance : vraie séance de reprise', () => {
     expect(s.exercises.length).toBeLessThanOrEqual(5)
   })
 
+  it('garde le gainage et un exo par groupe (le slice coupait le core et doublait pecs/dos)', () => {
+    const s = buildNextSession([], { ...DEFAULT_SETTINGS, weeklyTarget: 1 })
+    const main = s.exercises.filter(e => e.group !== 'Core').map(e => e.group)
+    expect(s.exercises.some(e => e.group === 'Core')).toBe(true)
+    expect(new Set(main).size).toBe(main.length)
+  })
+
   it('respecte les groupes exclus', () => {
     const s = buildNextSession([], { ...DEFAULT_SETTINGS, weeklyTarget: 1, excludedGroups: ['Chest'] })
     expect(s.exercises.some(e => e.group === 'Chest')).toBe(false)
@@ -49,7 +56,7 @@ describe('modéré #3 — groupes exclus', () => {
   })
 
   it('buildSessionFromType (séance choisie à la main) respecte aussi les exclusions', () => {
-    const s = buildSessionFromType('UPPER_HEAVY', [], 'good', false, SPLITS.UPPER_LOWER, {}, ['Chest'])
+    const s = buildSessionFromType('UPPER_HEAVY', [], 'good', false, {}, ['Chest'])
     expect(s.exercises.some(e => e.group === 'Chest')).toBe(false)
   })
 })
