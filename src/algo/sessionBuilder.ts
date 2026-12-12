@@ -6,6 +6,7 @@ import { rankSessionTypes, hoursSinceGroupTrained, groupsForFocus } from './sess
 import type { ScoredSession } from './sessionPicker'
 import { sanitizeSessions } from './sanitize'
 import { buildExercises } from './exerciseSelector'
+import { variantOf } from './fullBodyVariants'
 import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, applyTrainingRamp } from './recovery'
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
@@ -108,7 +109,7 @@ export function buildNextSession(rawSessions: Session[], settings: Settings, ove
   let anyTired = false
   for (const cand of ranked) {
     const candTired = !cand.restOK ? tiredOf(groupsForFocus(cand.focus)) : []
-    const exs = buildExercises(cand.focus, cand.style, sessions, [...excluded, ...candTired], ctx, volumeCap, activities)
+    const exs = buildExercises(cand.focus, cand.style, sessions, [...excluded, ...candTired], ctx, volumeCap, activities, variantOf(cand.key))
     if (hasMain(exs)) { picked = cand; tired = candTired; exercises = exs; break }
     if (candTired.length) anyTired = true
   }
@@ -196,7 +197,7 @@ export function buildSessionFromType(
   const type = SESSION_TYPES[sessionKey]
   const home = ctx.location === 'home'
   const daysSince = daysSinceLastSession(sessions)
-  let exs = buildExercises(type.focus, type.style, sessions, excludedGroups, ctx, undefined, activities)
+  let exs = buildExercises(type.focus, type.style, sessions, excludedGroups, ctx, undefined, activities, variantOf(sessionKey))
   exs = applyTrainingRamp(exs, sessions, undefined, availableExercises(ctx))
   if (daysSince > 3) {
     exs = applyRecoveryAdjustment(exs, recovery, daysSince)

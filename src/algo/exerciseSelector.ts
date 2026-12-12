@@ -11,6 +11,8 @@ import { t } from '../i18n'
 import { ladderOf } from '../data/ladders'
 import { ladderReps, resolveLadders } from './ladders'
 import type { LadderMove } from './ladders'
+import { applyVariant } from './fullBodyVariants'
+import type { FullVariant } from './fullBodyVariants'
 
 const TIMED_ISOS = ['plank', 'side_plank', 'dead_bug', 'bird_dog', 'pallof', 'h_hollow']
 
@@ -203,6 +205,7 @@ export function buildExercises(
   ctx: EquipmentContext = {},
   volumeCap?: number,
   activities: readonly Activity[] = [],
+  variant?: FullVariant,
 ): ExerciseEntry[] {
   const home = ctx.location === 'home'
   const machineOnly = !home && (ctx.machineOnly ?? false)
@@ -223,6 +226,7 @@ export function buildExercises(
       const safe = pool.filter(e => e.equipment !== 'barbell')
       if (safe.length > 0) pool = safe
     }
+    if (home) pool = applyVariant(pool, group, variant, focus)
     if (pool.length === 0) continue
 
     const byTier = (t: string) => pool.filter(e => e.tier === t)
@@ -230,8 +234,8 @@ export function buildExercises(
     if (home && group === 'Back') {
       // Maison : un tirage vertical (prioritaire) + un tirage horizontal
       const comp = pool.filter(e => e.role === 'compound')
-      const vPool = comp.filter(e => isVerticalPull(e.id))
-      const hPool = comp.filter(e => !isVerticalPull(e.id))
+      const vPool = applyVariant(comp.filter(e => isVerticalPull(e.id)), 'Back-v', variant, focus)
+      const hPool = applyVariant(comp.filter(e => !isVerticalPull(e.id)), 'Back-h', variant, focus)
       const v = (pickRotating(vPool, group, sessions, 'primary') ?? pickRotating(vPool, group, sessions, 'secondary'))
       const h = (pickRotating(hPool, group, sessions, 'primary') ?? pickRotating(hPool, group, sessions, 'secondary'))
       // Alternance : si la dernière séance dos a commencé par un tirage vertical, l'horizontal passe devant
@@ -240,7 +244,8 @@ export function buildExercises(
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
         .map(s => (s.exercises || []).find(e => e.group === 'Back'))
         .find(Boolean)
-      const order = lastBack && isVerticalPull(lastBack.id) ? [h, v] : [v, h]
+      const order = variant ? (variant === 'A' ? [v, h] : [h, v])
+        : lastBack && isVerticalPull(lastBack.id) ? [h, v] : [v, h]
       for (const ex of order) if (ex) result.push(buildExerciseEntry(ex, style, sessions, focus, home, ctx.maxDumbbellKg))
       if (!v && !h) {
         const any = (pickRotating(pool, group, sessions, 'accessory'))
