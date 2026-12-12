@@ -22,6 +22,8 @@ export const WEEKLY_SETS_TARGET = 12
 /** Plafond de séries fractionnaires par muscle et par séance (≈ 12/sem à 2 séances/muscle). */
 export const MAX_SETS_PER_MUSCLE_SESSION = 6
 const MIN_SETS = 2
+/** Dépassement toléré sur un muscle assistant dans une séance */
+const ASSIST_OVERFLOW = 2
 
 /** Séries fractionnaires par muscle d'une liste d'exos (gainage exclu). */
 export function fractionalVolume(exs: readonly ExerciseEntry[]): Record<string, number> {
@@ -47,14 +49,26 @@ export function capSessionVolume(
   // Budget restant sur 7 jours glissants : une séance ne pousse pas un muscle au-delà de la cible hebdo
   const used: Record<string, number> = {}
   for (const [g, v] of Object.entries(alreadyThisWeek)) used[g] = Math.max(0, v - (WEEKLY_SETS_TARGET - cap))
+  const inSession: Record<string, number> = {}
   const out: ExerciseEntry[] = []
   for (const e of exs) {
     if (e.group === 'Core') { out.push(e); continue }
     const remaining = cap - (used[e.group] ?? 0)
     if (remaining < 1) continue
-    const sets = Math.max(MIN_SETS, Math.min(e.sets, Math.floor(remaining)))
+    let sets = Math.max(MIN_SETS, Math.min(e.sets, Math.floor(remaining)))
+    if (e.role === 'compound') {
+      // Assistants déjà pleins (ex. ischios après SDT + leg curl) : un poly de plus ne les
+      // pousse pas au-delà de plafond + 2 séries (crash-test 2026-12)
+      // (séries de cette séance seulement : le budget hebdo d'un assistant ne bloque pas le poly)
+      for (const a of ASSISTS[e.group] ?? []) sets = Math.min(sets, Math.floor((cap + ASSIST_OVERFLOW - (inSession[a] ?? 0)) / 0.5))
+      if (sets < MIN_SETS) continue
+    }
     used[e.group] = (used[e.group] ?? 0) + sets
-    if (e.role === 'compound') for (const a of ASSISTS[e.group] ?? []) used[a] = (used[a] ?? 0) + sets * 0.5
+    inSession[e.group] = (inSession[e.group] ?? 0) + sets
+    if (e.role === 'compound') for (const a of ASSISTS[e.group] ?? []) {
+      used[a] = (used[a] ?? 0) + sets * 0.5
+      inSession[a] = (inSession[a] ?? 0) + sets * 0.5
+    }
     out.push(sets === e.sets ? e : { ...e, sets })
   }
   return out

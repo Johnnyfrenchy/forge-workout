@@ -3,6 +3,7 @@ import { EXERCISES } from '../data/exercises'
 import { restSecondsFor } from './rest'
 import { buildExerciseEntry } from './exerciseSelector'
 import { t } from '../i18n'
+import { roundLoad } from './progression'
 
 export function daysSinceLastSession(sessions: Session[]): number {
   const completed = sessions.filter(s => s.completed)
@@ -53,7 +54,7 @@ export function applyRecoveryAdjustment(
   return exercises.map(ex => {
     const newWeight =
       ex.suggestedWeight && weightMult < 1
-        ? Math.round((ex.suggestedWeight * weightMult) / 2.5) * 2.5
+        ? roundLoad(ex.suggestedWeight * weightMult)
         : ex.suggestedWeight
 
     return {
@@ -346,7 +347,7 @@ export function applyDeloadAdjustment(exercises: ExerciseEntry[]): ExerciseEntry
     ...ex,
     sets: Math.max(2, Math.round(ex.sets * 0.6)),
     deloadAdjusted: true,
-    suggestedWeight: ex.suggestedWeight ? Math.round(ex.suggestedWeight * 0.8 / 2.5) * 2.5 : null,
+    suggestedWeight: ex.suggestedWeight ? roundLoad(ex.suggestedWeight * 0.8) : null,
     progressionNote: '🔄 Deload — -40% vol, -20% poids',
   }))
 }

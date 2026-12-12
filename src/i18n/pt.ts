@@ -220,6 +220,8 @@ export const pt: Messages = {
   'session.restName': 'Descanso',
   'session.lowFreqNote': '⚠ Frequência <1,5/sem — regresso progressivo. Volume mais leve, foco na técnica.',
   'session.allRecovering': 'Todos os grupos ainda estão em recuperação (<48h). Descanso recomendado.',
+  'session.weekVolumeReached': 'Volume semanal atingido para os músculos disponíveis. Descanso recomendado.',
+  'session.nothingPossible': 'Nenhum exercício possível com os grupos excluídos e o material escolhido. Verifica as definições.',
   'session.tiredRemoved': p => `⚠ Recuperação < 48 h: ${p.groups} retirado(s) do treino`,
   'session.someRecovering': '⚠ Alguns grupos têm <48h de recuperação',
 
