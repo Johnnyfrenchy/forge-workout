@@ -1,6 +1,7 @@
 import type { Messages } from './index'
 import { flattenGuides } from './guides'
 import { enGuides } from './guides/en'
+import { enSetup } from './guides/setup.en'
 
 export const en: Messages = {
   // ── Common ────────────────────────────────────────────────────────────────
@@ -377,9 +378,10 @@ export const en: Messages = {
   'guide.open': 'Open the exercise guide',
   'guide.hint': 'GUIDE',
   'guide.muscles': 'TARGET MUSCLES',
+  'guide.setup': 'GRIP / SETUP',
   'guide.how': 'HOW TO',
   'guide.tips': 'KEY POINTS',
   'guide.avoid': 'MISTAKES TO AVOID',
   'guide.close': 'CLOSE',
-  ...flattenGuides(enGuides),
+  ...flattenGuides(enGuides, enSetup),
 }

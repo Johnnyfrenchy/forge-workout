@@ -27,7 +27,7 @@ export function ExerciseGuideModal({ exerciseId, name, cue, onClose }: Props) {
   }, [onClose])
 
   const sections = guide
-    ? ([['guide.how', guide.how], ['guide.tips', guide.tips], ['guide.avoid', guide.avoid]] as const)
+    ? ([['guide.setup', guide.setup], ['guide.how', guide.how], ['guide.tips', guide.tips], ['guide.avoid', guide.avoid]] as const)
     : []
 
   // Portail vers <body> : un parent animé (transform) ferait sinon

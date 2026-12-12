@@ -4,6 +4,7 @@
 
 import { flattenGuides } from './guides'
 import { frGuides } from './guides/fr'
+import { frSetup } from './guides/setup.fr'
 
 export const fr = {
   // ── Commun ────────────────────────────────────────────────────────────────
@@ -384,9 +385,10 @@ export const fr = {
   'guide.open': "Ouvrir la fiche de l'exercice",
   'guide.hint': 'FICHE',
   'guide.muscles': 'MUSCLES CIBLÉS',
+  'guide.setup': 'PRISE / PLACEMENT',
   'guide.how': 'EXÉCUTION',
   'guide.tips': 'POINTS CLÉS',
   'guide.avoid': 'ERREURS À ÉVITER',
   'guide.close': 'FERMER',
-  ...flattenGuides(frGuides),
+  ...flattenGuides(frGuides, frSetup),
 }
