@@ -24,7 +24,6 @@ export function StatsScreen() {
   }
 
   const byWeek = groupSessionsByWeek(sessions)
-  const weekEntries = Object.entries(byWeek).sort((a, b) => a[0].localeCompare(b[0]))
 
   // Fill all weeks in the 12-week range (including weeks with 0 sessions)
   const fillWeeks = (() => {

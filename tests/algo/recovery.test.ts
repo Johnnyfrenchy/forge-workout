@@ -5,7 +5,7 @@ import type { ExerciseEntry } from '../../src/data/constants'
 function makeEx(overrides: Partial<ExerciseEntry> = {}): ExerciseEntry {
   return {
     id: 'bb_bench', name: 'Bench', group: 'Chest',
-    role: 'compound', tier: 'primary',
+    role: 'compound', tier: 'primary', equipment: 'barbell',
     sets: 4, repsTarget: '5-6', repUnit: 'reps',
     restSeconds: 180, rpeTarget: 8,
     suggestedWeight: 80, progressionNote: '', lastSession: null, notes: '',

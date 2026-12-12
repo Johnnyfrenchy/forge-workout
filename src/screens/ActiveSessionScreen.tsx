@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useApp } from '../hooks/useApp'
 import { buildExerciseEntry } from '../algo/exerciseSelector'
-import { EXERCISES } from '../data/exercises'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { ActiveExerciseCard } from '../components/ActiveExerciseCard'
 import { SwapExerciseModal } from '../components/SwapExerciseModal'

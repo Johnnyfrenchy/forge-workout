@@ -12,16 +12,17 @@ export type Gear =
   | 'kettlebell'
   | 'ab_wheel'
 
-export const GEAR_LIST: { id: Gear; label: string }[] = [
-  { id: 'dumbbell',   label: 'Haltères' },
-  { id: 'kettlebell', label: 'Kettlebell' },
-  { id: 'barbell',    label: 'Barre + disques' },
-  { id: 'rack',       label: 'Rack / supports squat' },
-  { id: 'bench',      label: 'Banc' },
-  { id: 'pullup_bar', label: 'Barre de traction' },
-  { id: 'dip_bars',   label: 'Barres à dips' },
-  { id: 'band',       label: 'Élastiques' },
-  { id: 'ab_wheel',   label: 'Roue abdos' },
+/** Ordre d'affichage du matériel (libellés : clés i18n `gear.<id>`). */
+export const GEAR_LIST: readonly Gear[] = [
+  'dumbbell',
+  'kettlebell',
+  'barbell',
+  'rack',
+  'bench',
+  'pullup_bar',
+  'dip_bars',
+  'band',
+  'ab_wheel',
 ]
 
 export type Location = 'gym' | 'home'

@@ -9,10 +9,6 @@ function isoWeek(d: Date): { year: number; week: number } {
   return { year: date.getUTCFullYear(), week }
 }
 
-function getWeekNumber(d: Date): number {
-  return isoWeek(d).week
-}
-
 /**
  * Clé de semaine ISO triable : "2026-W05".
  * Année ISO (pas l'année civile) : le 1er janvier 2027 tombe en 2026-W53.
@@ -37,25 +33,6 @@ export function groupSessionsByWeek(sessions: Session[]): Record<string, Session
     ;(map[key] = map[key] || []).push(s)
   }
   return map
-}
-
-export function getWeekNumber2(d: Date): number {
-  return getWeekNumber(d)
-}
-
-function weekScore(weekSessions: Session[]): number {
-  const validSessions = weekSessions.filter(s => {
-    const exs = s.loggedExercises || []
-    return exs.some(e => e.rpe !== null)
-  })
-  if (validSessions.length === 0) return 0
-  const avgRpe = validSessions.reduce((sum, s) => {
-    const exs = s.loggedExercises || []
-    const rpes = exs.map(e => e.rpe).filter((r): r is number => r !== null)
-    const sessionAvg = rpes.length ? rpes.reduce((a, b) => a + b, 0) / rpes.length : 0
-    return sum + sessionAvg
-  }, 0) / validSessions.length
-  return validSessions.length * avgRpe
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000

@@ -6,7 +6,6 @@ import { t, translate, setLang, getLang, detectLang, dateLocale, localizeSession
 import { computeProgression } from '../src/algo/progression'
 import { buildSessionFromType, buildNextSession } from '../src/algo/sessionBuilder'
 import { applyRecoveryAdjustment } from '../src/algo/recovery'
-import { SPLITS } from '../src/data/constants'
 import { DEFAULT_SETTINGS } from './helpers'
 
 afterEach(() => setLang('fr'))
@@ -90,7 +89,7 @@ describe('notes de l\'algo traduites', () => {
 
   it('rampe onboarding : en-tête et sets', () => {
     setLang('en')
-    const s = buildSessionFromType('FULL_A', [], 'good', false, SPLITS.FULL_BODY)
+    const s = buildSessionFromType('FULL_A', [], 'good', false)
     const notes = s.exercises.map(e => e.progressionNote ?? '')
     expect(notes.every(n => n.startsWith('↗ Session 1/12 · Phase 1/4 — lighter volume'))).toBe(true)
     expect(notes.some(n => /2 sets instead of 4/.test(n))).toBe(true)
@@ -99,7 +98,7 @@ describe('notes de l\'algo traduites', () => {
 
   it('reprise après pause', () => {
     setLang('en')
-    const s = buildSessionFromType('FULL_A', [], 'good', false, SPLITS.FULL_BODY)
+    const s = buildSessionFromType('FULL_A', [], 'good', false)
     const out = applyRecoveryAdjustment(s.exercises, 'good', 25)
     expect(out[0].progressionNote).toBe('⚠ Back after 25d — weight -40%')
   })

@@ -2,8 +2,9 @@ import { ALL_EXERCISES as EXERCISES } from '../data/library'
 import { isAvailable, isUnloaded, HOME_REPS_OVERRIDES } from '../data/gear'
 import type { EquipmentContext, Location } from '../data/gear'
 import { computeProgression } from './progression'
-import { restSecondsFor } from './rest'
+import { restSecondsFor, topOfRange } from './rest'
 import { capSessionVolume, rollingWeekVolume } from './volume'
+import { groupsForFocus } from './sessionPicker'
 import type { Session, ExerciseEntry, LoggedExercise } from '../data/constants'
 import { t } from '../i18n'
 
@@ -18,15 +19,6 @@ const MAIN_GROUPS_BY_FOCUS: Record<string, string[]> = {
   full:  ['Chest', 'Back', 'Quads'],
 }
 
-const GROUPS_BY_FOCUS: Record<string, string[]> = {
-  upper: ['Chest', 'Back', 'Shoulders', 'Triceps', 'Biceps'],
-  lower: ['Quads', 'Hamstrings', 'Glutes', 'Calves'],
-  push:  ['Chest', 'Shoulders', 'Triceps'],
-  pull:  ['Back', 'Biceps'],
-  legs:  ['Quads', 'Hamstrings', 'Glutes', 'Calves'],
-  full:  ['Chest', 'Back', 'Quads', 'Hamstrings', 'Shoulders'],
-}
-
 // Tirage vertical / horizontal : la maison garantit les deux à chaque séance dos
 const VERTICAL_PULLS = ['pullup', 'lat_pull', 'pullover', 'h_chinup', 'h_neg_pullup', 'h_band_pull', 'h_db_pullover']
 export function isVerticalPull(id: string): boolean {
@@ -36,7 +28,7 @@ export function isVerticalPull(id: string): boolean {
 /** Haut du range atteint à toutes les séries avec RPE ≤ 8 (≥ 2 reps en réserve). */
 export function toppedRange(lastLog: LoggedExercise | null, repsTarget: string): boolean {
   if (!lastLog || !lastLog.reps || lastLog.reps.length === 0) return false
-  const high = Number(repsTarget.split('-')[1] ?? repsTarget)
+  const high = topOfRange(repsTarget)
   return lastLog.reps.every(r => r >= high) && (lastLog.rpe ?? 7) <= 8
 }
 
@@ -73,10 +65,6 @@ export function homeRepsFor(ex: typeof EXERCISES[0]): string {
 export const HOME_UNLOADED_REPS = '8-25'
 // Haut du range quand les haltères sont à leur charge max
 export const HOME_CAPPED_HIGH = 20
-
-export function getGroupsForFocus(focus: string): string[] {
-  return GROUPS_BY_FOCUS[focus] || []
-}
 
 export function pickRotating(
   pool: typeof EXERCISES,
@@ -169,7 +157,11 @@ export function buildExerciseEntry(
     repUnit = 'reps'
   }
 
-  if (home && isUnloaded(exerciseDef) && exerciseDef.group !== 'Core') repsTarget = homeRepsFor(exerciseDef)
+  if (home && isUnloaded(exerciseDef) && exerciseDef.group !== 'Core') {
+    repsTarget = homeRepsFor(exerciseDef)
+    // Fourchette maison basse (négatives 3-6) : repos d'un poly lourd, pas celui du 10-12 d'origine
+    if (topOfRange(repsTarget) <= 6) restSeconds = Math.max(restSeconds, restSecondsFor({ group: exerciseDef.group, role: exerciseDef.role, repsTarget }))
+  }
 
   const progression = computeProgression(lastLog, repsTarget, sets)
   if (isUnloaded(exerciseDef) && lastLog && !lastLog.weight) {
@@ -238,7 +230,7 @@ export function buildExercises(
       : [],
   )
   const pick = (ex: typeof EXERCISES[0] | null) => (ex && home ? upgradeIfTopped(ex, sessions, available) : ex)
-  const groups = getGroupsForFocus(focus).filter(g => !excludedGroups.includes(g))
+  const groups = groupsForFocus(focus).filter(g => !excludedGroups.includes(g))
   const mainGroups = (MAIN_GROUPS_BY_FOCUS[focus] || []).filter(g => !excludedGroups.includes(g))
   const result: ExerciseEntry[] = []
 

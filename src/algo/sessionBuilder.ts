@@ -2,8 +2,8 @@ import { SPLITS } from '../data/constants'
 import { SESSION_TYPES } from '../data/sessionTypes'
 import { pickSplit, effectiveFrequency } from './frequency'
 import { sessionVolumeCap } from './volume'
-import { pickNextSessionType, hoursSinceGroupTrained } from './sessionPicker'
-import { buildExercises, getGroupsForFocus } from './exerciseSelector'
+import { pickNextSessionType, hoursSinceGroupTrained, groupsForFocus } from './sessionPicker'
+import { buildExercises } from './exerciseSelector'
 import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, applyTrainingRamp } from './recovery'
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
@@ -18,6 +18,21 @@ export function equipmentContext(settings: Settings): EquipmentContext {
 }
 
 const homeSuffix = (home: boolean) => (home ? t('session.homeSuffix') : '')
+
+/** Séance « repos » : tous les groupes sont en récupération. */
+function restSession(split: string): Session {
+  return {
+    id: `${new Date().toISOString().slice(0, 10)}_rest`,
+    date: new Date().toISOString(),
+    type: 'rest',
+    name: t('session.restName'),
+    split,
+    muscleGroups: [],
+    exercises: [],
+    completed: false,
+    note: t('session.allRecovering'),
+  }
+}
 
 export interface SessionOverrides {
   split?: string
@@ -36,7 +51,11 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
 
   // Bug critique #4 — Maintenance dead-end → propose reprise séance
   if (split === SPLITS.MAINTENANCE) {
-    const repriseExs = buildExercises('full', 'hyper', sessions, settings.excludedGroups || [], ctx).slice(0, 5)
+    // 5 exos : un par groupe musculaire (4 max) + le finisher gainage, que l'ancien slice(0, 5) coupait
+    const full = buildExercises('full', 'hyper', sessions, settings.excludedGroups || [], ctx)
+    const seen = new Set<string>()
+    const main = full.filter(e => e.group !== 'Core' && !seen.has(e.group) && seen.add(e.group))
+    const repriseExs = [...main.slice(0, 4), ...full.filter(e => e.group === 'Core').slice(0, 1)]
     const adjusted = applyCheckIn(applyRecoveryAdjustment(repriseExs, 'medium', daysSince), overrides.checkIn)
     const muscleGroups = [...new Set(adjusted.map(e => e.group))]
     return {
@@ -59,40 +78,16 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
   }
 
   const picked = pickNextSessionType(sessions, split)
-  if (!picked) {
-    return {
-      id: `${new Date().toISOString().slice(0, 10)}_rest`,
-      date: new Date().toISOString(),
-      type: 'rest',
-      name: t('session.restName'),
-      split,
-      muscleGroups: [],
-      exercises: [],
-      completed: false,
-      note: t('session.allRecovering'),
-    } as any
-  }
+  if (!picked) return restSession(split)
 
   // Repos 48 h strict : si aucun type de séance n'est entièrement reposé, on retire
   // les groupes travaillés il y a moins de 48 h au lieu de les reprogrammer.
   const tired = !picked.restOK && settings.strictRest
-    ? getGroupsForFocus(picked.focus).filter(g => hoursSinceGroupTrained(sessions, g) < 48)
+    ? groupsForFocus(picked.focus).filter(g => hoursSinceGroupTrained(sessions, g) < 48)
     : []
   const volumeCap = sessionVolumeCap(split, effectiveFrequency(sessions, settings.weeklyTarget))
   let exercises = buildExercises(picked.focus, picked.style, sessions, [...(settings.excludedGroups || []), ...tired], ctx, volumeCap)
-  if (tired.length && !exercises.some(e => e.group !== 'Core')) {
-    return {
-      id: `${new Date().toISOString().slice(0, 10)}_rest`,
-      date: new Date().toISOString(),
-      type: 'rest',
-      name: t('session.restName'),
-      split,
-      muscleGroups: [],
-      exercises: [],
-      completed: false,
-      note: t('session.allRecovering'),
-    } as any
-  }
+  if (tired.length && !exercises.some(e => e.group !== 'Core')) return restSession(split)
 
   // ── Post-processors (ordre intentionnel) ──────────────────────────────────
   // 1. applyTrainingRamp    → rampe onboarding (12 premières séances) ou reprise après pause ≥ 14 j
@@ -142,7 +137,6 @@ export function buildSessionFromType(
   sessions: Session[],
   recovery: 'good' | 'medium' | 'poor',
   useDeload: boolean,
-  baseSplit: string,
   ctx: EquipmentContext = {},
   excludedGroups: string[] = [],
   checkIn?: SessionOverrides['checkIn'],
