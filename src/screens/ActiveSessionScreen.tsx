@@ -7,14 +7,12 @@ import { SwapExerciseModal } from '../components/SwapExerciseModal'
 import type { Exercise, Feel } from '../data/constants'
 import { ladderNeighbors } from '../algo/ladders'
 import { useT, localizeSessionType } from '../i18n'
-import { playCue, stopMetronome } from '../audio/sound'
-import { restCue, resolveSound } from '../audio/cues'
+import { playRestEnd } from '../audio/sound'
 
 export function ActiveSessionScreen() {
   const { currentSession, updateCurrentSession, finishSession, discardCurrentSession, sessions, settings } = useApp()
   const t = useT()
   const [currentExIdx, setCurrentExIdx] = useState(0)
-  const [restTimer, setRestTimer] = useState<number | null>(null)
   const [restRemaining, setRestRemaining] = useState(0)
   const [sentiment, setSentiment] = useState<string | null>(null)
   const [sessionNote, setSessionNote] = useState('')
@@ -22,30 +20,29 @@ export function ActiveSessionScreen() {
   const [showAbandonModal, setShowAbandonModal] = useState(false)
   const [swapTargetIdx, setSwapTargetIdx] = useState<number | null>(null)
 
-  const lastRemain = useRef(Infinity)
+  // Fin du repos stockée dans la séance : le chrono survit au changement d'onglet.
+  const restEndsAt = currentSession?.restEndsAt ?? null
+  const restTotal = currentSession?.restTotal ?? 60
 
-  // Coupe le métronome en quittant l'écran (fin, abandon, changement d'onglet).
-  useEffect(() => () => stopMetronome(), [])
+  const stopRest = () => updateCurrentSession(cs => ({ ...cs, restEndsAt: undefined, restTotal: undefined }))
 
   useEffect(() => {
-    if (!restTimer) return
-    lastRemain.current = Infinity
+    if (!restEndsAt) { setRestRemaining(0); return }
+    // Repos déjà écoulé (retour après longtemps) : on le ferme sans sonner.
+    if (restEndsAt - Date.now() <= 0) { stopRest(); return }
+    setRestRemaining(Math.ceil((restEndsAt - Date.now()) / 1000))
     const i = setInterval(() => {
-      const remain = Math.max(0, Math.ceil((restTimer - Date.now()) / 1000))
+      const remain = Math.max(0, Math.ceil((restEndsAt - Date.now()) / 1000))
       setRestRemaining(remain)
-      // Après un retour d'arrière-plan avec le repos déjà écoulé depuis longtemps,
-      // on ne rejoue pas tout le décompte : restCue ne compare que prev → next.
-      const cue = restCue(lastRemain.current, remain)
-      lastRemain.current = remain
-      if (cue) playCue(cue)
       if (remain <= 0) {
         clearInterval(i)
-        setRestTimer(null)
+        playRestEnd()
         try { navigator.vibrate && navigator.vibrate([100, 50, 100]) } catch {}
+        stopRest()
       }
     }, 200)
     return () => clearInterval(i)
-  }, [restTimer])
+  }, [restEndsAt])
 
   if (!currentSession) {
     return (
@@ -55,8 +52,6 @@ export function ActiveSessionScreen() {
     )
   }
 
-  const snd = resolveSound(settings?.sound)
-  const tempo = snd.enabled && snd.tempoEnabled ? { down: snd.tempoDown, up: snd.tempoUp } : null
   const exercises = currentSession.exercises || []
   const currentEx = exercises[currentExIdx]
   const allLogged = exercises.every(ex => ex.logged)
@@ -87,13 +82,16 @@ export function ActiveSessionScreen() {
       exCopy.actualSets = [...exCopy.actualSets]
       exCopy.actualSets[setIdx] = { ...exCopy.actualSets[setIdx], done: !wasDone }
       next.exercises[exIdx] = exCopy
+      // Cocher une série lance le chrono de repos prévu pour l'exo ; décocher l'arrête.
+      if (!wasDone && ex.restSeconds > 0) {
+        next.restEndsAt = Date.now() + ex.restSeconds * 1000
+        next.restTotal = ex.restSeconds
+      } else if (wasDone) {
+        next.restEndsAt = undefined
+        next.restTotal = undefined
+      }
       return next
     })
-    if (!wasDone) {
-      stopMetronome()
-      setRestTimer(Date.now() + ex.restSeconds * 1000)
-      setRestRemaining(ex.restSeconds)
-    }
   }
 
   const markExerciseLogged = async (exIdx: number) => {
@@ -165,7 +163,7 @@ export function ActiveSessionScreen() {
         <button onClick={() => setShowAbandonModal(true)} className="btn btn-ghost text-[10px] px-2 py-1 btn-danger">{t('live.abandon')}</button>
       </div>
 
-      {restTimer !== null && restRemaining > 0 && (
+      {restEndsAt !== null && restRemaining > 0 && (
         <div className="card p-3 mb-3 border-[var(--accent)] bg-[var(--bg-3)]">
           <div className="flex items-center justify-between">
             <div>
@@ -174,12 +172,12 @@ export function ActiveSessionScreen() {
                 {String(Math.floor(restRemaining / 60)).padStart(2, '0')}:{String(restRemaining % 60).padStart(2, '0')}
               </div>
             </div>
-            <button onClick={() => { setRestTimer(null); setRestRemaining(0) }} className="btn btn-ghost text-[10px]">{t('live.skip')}</button>
+            <button onClick={() => { stopRest(); setRestRemaining(0) }} className="btn btn-ghost text-[10px]">{t('live.skip')}</button>
           </div>
           <div className="mt-2 h-1 bg-[var(--bg)] relative">
             <div
               className="absolute top-0 left-0 h-1 bg-[var(--accent)]"
-              style={{ width: `${100 - (restRemaining / (currentEx?.restSeconds || 60)) * 100}%`, transition: 'width 0.2s linear' }}
+              style={{ width: `${100 - (restRemaining / restTotal) * 100}%`, transition: 'width 0.2s linear' }}
             ></div>
           </div>
         </div>
@@ -207,7 +205,6 @@ export function ActiveSessionScreen() {
             onMarkLogged={markExerciseLogged}
             onRequestSwap={idx => setSwapTargetIdx(idx)}
             onSkip={handleSkip}
-            tempo={tempo}
             ladder={ladderNeighbors(ex.id, ladderCtx)}
             onFeel={setFeel}
             onSwitchVariant={handleSwap}

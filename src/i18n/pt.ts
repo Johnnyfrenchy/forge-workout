@@ -283,14 +283,9 @@ export const pt: Messages = {
   // ── Sons ──────────────────────────────────────────────────────────────────
   'snd.title': 'Sons',
   'snd.iosHint': 'iOS: app aberta, ecrã ligado, modo silêncio desligado',
-  'snd.restBeeps': 'Bips de descanso',
-  'snd.restBeepsHint': 'Contagem 3-2-1 e sinal de fim',
-  'snd.volume': 'Volume',
+  'snd.restBeeps': 'Toque de fim de descanso',
+  'snd.restBeepsHint': 'Toca quando o cronómetro de descanso chega a zero',
   'snd.test': 'TESTAR',
-  'snd.metronome': 'Metrónomo de tempo',
-  'snd.metronomeHint': 'Botão TEMPO no exercício em curso · grave = descida, agudo = subida',
-  'ex.tempoStart': '▶ TEMPO',
-  'ex.tempoStop': '■ PARAR TEMPO',
 
   // ── Animações / instruções dos exercícios ─────────────────────────────────
   'anim.aria': 'Animação do movimento',

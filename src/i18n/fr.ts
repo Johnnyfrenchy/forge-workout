@@ -289,14 +289,9 @@ export const fr = {
   // ── Sons ──────────────────────────────────────────────────────────────────
   'snd.title': 'Sons',
   'snd.iosHint': 'iOS : app ouverte et écran allumé, mode silencieux coupé',
-  'snd.restBeeps': 'Bips de repos',
-  'snd.restBeepsHint': 'Décompte 3-2-1 et signal de fin',
-  'snd.volume': 'Volume',
+  'snd.restBeeps': 'Sonnerie de fin de repos',
+  'snd.restBeepsHint': 'Sonne quand le chrono de repos arrive à zéro',
   'snd.test': 'TEST',
-  'snd.metronome': 'Métronome de tempo',
-  'snd.metronomeHint': "Bouton TEMPO sur l'exo en cours · grave = descente, aigu = montée",
-  'ex.tempoStart': '▶ TEMPO',
-  'ex.tempoStop': '■ STOP TEMPO',
 
   // ── Animations / consignes d'exos ─────────────────────────────────────────
   'anim.aria': 'Animation du mouvement',
