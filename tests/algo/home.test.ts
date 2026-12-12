@@ -77,7 +77,7 @@ describe('mode maison', () => {
   })
 
   it('buildSessionFromType respecte le contexte maison', () => {
-    const s = buildSessionFromType('LEGS_POWER', [], 'good', false, '', { location: 'home', homeGear: ['kettlebell'] })
+    const s = buildSessionFromType('LEGS_POWER', [], 'good', false, { location: 'home', homeGear: ['kettlebell'] })
     assertAllOwned(s.exercises.map(e => e.id), ['kettlebell'])
   })
 })
@@ -179,7 +179,7 @@ describe('mode maison — rampe séances 1-6', () => {
   it('pas de machine en remplacement des tractions/dips lestés', () => {
     const settings = { ...DEFAULT_SETTINGS, location: 'home' as const, homeGear: ['pullup_bar', 'dip_bars', 'dumbbell', 'band'] as Gear[] }
     for (const key of ['UPPER_HEAVY', 'PULL_HEAVY', 'PUSH_HEAVY', 'FULL_A']) {
-      const s = buildSessionFromType(key, [], 'good', false, '', { location: 'home', homeGear: settings.homeGear })
+      const s = buildSessionFromType(key, [], 'good', false, { location: 'home', homeGear: settings.homeGear })
       for (const e of s.exercises) {
         expect(['machine', 'cable'], `${key} ${e.id}`).not.toContain(e.equipment)
         expect(['pullup', 'dip'], `${key} ${e.id}`).not.toContain(e.id)
@@ -195,7 +195,7 @@ describe('mode maison — fourchettes spécifiques', () => {
   it('tractions négatives en 3-6 reps avec consigne de descente', () => {
     const neg = buildExercises('pull', 'hyper', [], [], gear).find(e => e.id === 'pullup' || e.id === 'h_neg_pullup')!
     expect(['3-6', '4-12']).toContain(neg.repsTarget)
-    const s = buildSessionFromType('PULL_HEAVY', [], 'good', false, '', gear)
+    const s = buildSessionFromType('PULL_HEAVY', [], 'good', false, gear)
     const sub = s.exercises.find(e => e.id === 'h_neg_pullup')
     if (sub) { expect(sub.repsTarget).not.toContain('25'); expect(sub.cue).toContain('Descente') }
   })
@@ -207,7 +207,7 @@ describe('mode maison — fourchettes spécifiques', () => {
   })
   it('aucune traction en 8-25', () => {
     for (const key of ['PULL_HEAVY', 'PULL_HYPER', 'UPPER_HEAVY', 'FULL_A', 'FULL_B']) {
-      const s = buildSessionFromType(key, [], 'good', false, '', gear)
+      const s = buildSessionFromType(key, [], 'good', false, gear)
       for (const e of s.exercises.filter(x => ['pullup', 'h_neg_pullup', 'h_chinup'].includes(x.id))) expect(e.repsTarget).not.toBe('8-25')
     }
   })
