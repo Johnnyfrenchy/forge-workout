@@ -113,9 +113,11 @@ const stepUp = mv('ankle', 64, 75,
   { ...STAND, thigh: 180, shin: 180, thigh2: 165, shin2: 215 },
   { props: [GROUND, { k: 'box', x: 54, y: 76, w: 28, h: G - 76 }], focus: ['thigh'], track: 'hip' })
 
+// Charnière de hanche : hanches qui reculent, dos plat, genoux à peine fléchis,
+// bras verticaux (charge au niveau des genoux en bas).
 const hinge = mv('ankle', 58, G - 1,
-  { ...STAND, uArm: 182, fArm: 182, shin: 182 },
-  { ...STAND, torso: 78, uArm: 172, fArm: 172, thigh: 166, shin: 195 },
+  { ...STAND, uArm: 178, fArm: 178, shin: 182 },
+  { ...STAND, torso: 62, uArm: 180, fArm: 180, thigh: 145, shin: 188 },
   { props: [GROUND, { k: 'plate', at: 'hand', r: 8 }], focus: ['thigh'], track: 'shoulder' })
 
 const slRdl = mv('ankle', 58, G - 1,
@@ -277,7 +279,7 @@ const rearDelt = mv('ankle', 58, G - 1,
 
 const facePull = mv('ankle', 52, G - 1,
   { ...STAND, uArm: 80, fArm: 80 },
-  { ...STAND, uArm: 265, fArm: 45 },
+  { ...STAND, uArm: 258, fArm: 45 },
   { props: [GROUND, { k: 'cable', at: 'hand', from: { x: 96, y: 36 } }, { k: 'handle', at: 'hand' }], focus: ['upper'] })
 
 const bandApart = mv('ankle', 60, G - 1,
@@ -510,7 +512,8 @@ const BY_ID: Record<string, Pattern> = {
   lat_pull: latPull,
   h_band_pull: withProps(latPull, [GROUND, { k: 'box', x: 34, y: 72, w: 20, h: G - 72 }, { k: 'cable', at: 'hand', from: { x: 52, y: 6 }, band: true }]),
   cable_row: cableRow,
-  h_band_row: withProps(cableRow, [GROUND, { k: 'cable', at: 'hand', from: { x: 100, y: G - 4 }, band: true }]),
+  // Élastique passé sous la plante des pieds
+  h_band_row: withProps(cableRow, [GROUND, { k: 'cable', at: 'hand', from: { x: 74, y: 86 }, band: true }]),
   h_db_row: dbRow,
   h_inv_row: invRow,
   h_inv_row_bent: invRowBent,
