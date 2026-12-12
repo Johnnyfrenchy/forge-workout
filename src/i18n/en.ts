@@ -282,14 +282,9 @@ export const en: Messages = {
   // ── Sounds ────────────────────────────────────────────────────────────────
   'snd.title': 'Sounds',
   'snd.iosHint': 'iOS: app open, screen on, silent mode off',
-  'snd.restBeeps': 'Rest beeps',
-  'snd.restBeepsHint': '3-2-1 countdown and end signal',
-  'snd.volume': 'Volume',
+  'snd.restBeeps': 'End-of-rest ring',
+  'snd.restBeepsHint': 'Rings when the rest timer hits zero',
   'snd.test': 'TEST',
-  'snd.metronome': 'Tempo metronome',
-  'snd.metronomeHint': 'TEMPO button on the current exercise · low = lowering, high = lifting',
-  'ex.tempoStart': '▶ TEMPO',
-  'ex.tempoStop': '■ STOP TEMPO',
 
   // ── Exercise animations / cues ────────────────────────────────────────────
   'anim.aria': 'Movement animation',

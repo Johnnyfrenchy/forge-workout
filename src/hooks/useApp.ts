@@ -83,7 +83,7 @@ export function useAppState() {
 
   useEffect(() => {
     const snd = resolveSound(settings?.sound)
-    configureSound({ enabled: snd.enabled, volume: snd.volume })
+    configureSound({ enabled: snd.enabled })
   }, [settings?.sound])
 
   const completeOnboarding = useCallback(async (newSettings: Settings) => {

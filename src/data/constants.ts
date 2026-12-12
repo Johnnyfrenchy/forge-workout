@@ -1,4 +1,3 @@
-import type { SoundSettings } from '../audio/cues'
 import type { Gear, Location } from './gear'
 import type { Lang } from '../i18n'
 import type { LastCheckIn, Energy } from '../algo/checkIn'
@@ -108,6 +107,9 @@ export interface Session {
   sessionNote?: string
   restOK?: boolean
   location?: Location
+  /** Fin du repos en cours (ms epoch) et sa durée totale (s) : le chrono survit au changement d'onglet */
+  restEndsAt?: number
+  restTotal?: number
   /** Réponses du check-in avant séance (énergie, minutes dispo) */
   checkIn?: { energy: Energy; minutes: number | null }
   note?: string | null
@@ -129,7 +131,7 @@ export interface Settings {
   excludedGroups?: string[]  // Bug modéré #3
   language?: Lang            // absent → langue du navigateur
   lastCheckIn?: LastCheckIn  // dernière réponse au check-in avant séance
-  sound?: Partial<SoundSettings> // bips repos / métronome (défauts : DEFAULT_SOUND)
+  sound?: { enabled?: boolean } // sonnerie de fin de repos (défaut : activée) ; anciens champs ignorés
 }
 
 export interface AppData {
