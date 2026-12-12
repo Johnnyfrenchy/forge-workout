@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, createContext, useContext } from 'react'
 import { store } from '../storage/store'
-import type { Session, Settings } from '../data/constants'
+import type { Session, Settings, AppData } from '../data/constants'
 import type { Activity } from '../data/sports'
 import { setLang, detectLang } from '../i18n'
 import { configureSound } from '../audio/sound'
@@ -25,6 +25,10 @@ export interface AppContextValue {
   addActivity: (activity: Activity) => Promise<void>
   deleteActivity: (id: string) => Promise<void>
   isFirebase: boolean
+  /** Après connexion / création de compte : recharge et fusionne les données du compte */
+  reloadFromAccount: () => Promise<void>
+  /** Déconnexion : 'pending' si des données ne sont pas encore envoyées */
+  signOut: () => Promise<'ok' | 'pending'>
 }
 
 export const AppContext = createContext<AppContextValue | null>(null)
@@ -43,22 +47,39 @@ export function useAppState() {
   const [currentSession, setCurrentSession] = useState<Session | null>(null)
   const [tab, setTab] = useState('today')
 
+  const applyData = useCallback((data: AppData) => {
+    setSessions(data.sessions || [])
+    setActivities(data.activities || [])
+    setCurrentSession(data.currentSession || null)
+    if (!data.settings) {
+      setSettings(null)
+      setBootState('needsOnboarding')
+    } else {
+      setLang(data.settings.language ?? detectLang())
+      setSettings(data.settings)
+      setBootState('ready')
+    }
+  }, [])
+
   useEffect(() => {
     ;(async () => {
       await store.init()
-      const data = await store.loadAll()
-      setSessions(data.sessions || [])
-      setActivities(data.activities || [])
-      setCurrentSession(data.currentSession || null)
-      if (!data.settings) {
-        setBootState('needsOnboarding')
-      } else {
-        setLang(data.settings.language ?? detectLang())
-        setSettings(data.settings)
-        setBootState('ready')
-      }
+      applyData(await store.loadAll())
     })()
-  }, [])
+  }, [applyData])
+
+  const reloadFromAccount = useCallback(async () => {
+    applyData(await store.loadAll())
+  }, [applyData])
+
+  const signOut = useCallback(async () => {
+    const res = await store.signOutAndClear()
+    if (res === 'ok') {
+      setTab('today')
+      applyData(await store.loadAll())
+    }
+    return res
+  }, [applyData])
 
   useEffect(() => {
     const snd = resolveSound(settings?.sound)
@@ -135,7 +156,8 @@ export function useAppState() {
     startSession, updateCurrentSession, finishSession, discardCurrentSession,
     deleteSession, addActivity, deleteActivity,
     isFirebase: store.isFirebase(),
-  }), [bootState, sessions, activities, settings, currentSession, tab,
+    reloadFromAccount, signOut,
+  }), [reloadFromAccount, signOut, bootState, sessions, activities, settings, currentSession, tab,
       completeOnboarding, updateSettings, startSession, updateCurrentSession,
       finishSession, discardCurrentSession, deleteSession, addActivity, deleteActivity])
 

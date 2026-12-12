@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useApp } from '../hooks/useApp'
-import { STORAGE_KEY } from '../data/constants'
+import { store } from '../storage/store'
 import { GearPicker } from '../components/GearPicker'
 import { LocationToggle } from '../components/LocationToggle'
 import { LanguageToggle } from '../components/LanguageToggle'
+import { AccountPanel } from '../components/AccountPanel'
 import { useT, useLang } from '../i18n'
 import { resolveSound, tempoLabel } from '../audio/cues'
 import type { SoundSettings } from '../audio/cues'
@@ -17,7 +18,7 @@ export function SettingsScreen() {
   const [confirmReset, setConfirmReset] = useState(false)
 
   const resetApp = () => {
-    localStorage.removeItem(STORAGE_KEY)
+    store.clearLocal()
     window.location.reload()
   }
 
@@ -44,6 +45,11 @@ export function SettingsScreen() {
   return (
     <div className="p-4 max-w-screen-md mx-auto pb-safe">
       <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-4">{t('cfg.header')}</div>
+
+      <div className="card p-4 mb-4">
+        <div className="font-display text-sm mb-2">{t('acc.title')}</div>
+        <AccountPanel />
+      </div>
 
       <div className="card p-4 mb-4">
         <div className="font-display text-sm mb-1">{t('lang.title')}</div>
