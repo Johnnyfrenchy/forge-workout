@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback, createContext, useContext } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef, createContext, useContext } from 'react'
+import { createLatest } from './latestState'
 import { store } from '../storage/store'
 import type { Session, Settings, AppData } from '../data/constants'
 import type { Activity } from '../data/sports'
@@ -43,8 +44,12 @@ export function useAppState() {
   const [bootState, setBootState] = useState<'loading' | 'needsOnboarding' | 'ready'>('loading')
   const [sessions, setSessions] = useState<Session[]>([])
   const [activities, setActivities] = useState<Activity[]>([])
-  const [settings, setSettings] = useState<Settings | null>(null)
-  const [currentSession, setCurrentSession] = useState<Session | null>(null)
+  const [settings, setSettingsState] = useState<Settings | null>(null)
+  const settingsRef = useRef(createLatest<Settings | null>(null))
+  const setSettings = useCallback((v: Settings | null) => { settingsRef.current.set(v); setSettingsState(v) }, [])
+  const [currentSession, setCurrentSessionState] = useState<Session | null>(null)
+  const sessionRef = useRef(createLatest<Session | null>(null))
+  const setCurrentSession = useCallback((v: Session | null) => { sessionRef.current.set(v); setCurrentSessionState(v) }, [])
   const [tab, setTab] = useState('today')
 
   const applyData = useCallback((data: AppData) => {
@@ -94,11 +99,11 @@ export function useAppState() {
   }, [])
 
   const updateSettings = useCallback(async (patch: Partial<Settings>) => {
-    const next = { ...settings!, ...patch }
+    const next = settingsRef.current.update(prev => ({ ...prev!, ...patch }))!
     if (patch.language) setLang(patch.language)
     setSettings(next)
     await store.saveSettings(next)
-  }, [settings])
+  }, [])
 
   const startSession = useCallback(async (session: Session) => {
     setCurrentSession(session)
@@ -107,10 +112,10 @@ export function useAppState() {
   }, [])
 
   const updateCurrentSession = useCallback(async (updater: Session | ((cs: Session) => Session)) => {
-    const next = typeof updater === 'function' ? updater(currentSession!) : updater
+    const next = sessionRef.current.update(prev => (typeof updater === 'function' ? updater(prev!) : updater))!
     setCurrentSession(next)
     await store.saveCurrentSession(next)
-  }, [currentSession])
+  }, [])
 
   const finishSession = useCallback(async (finalSession: Session) => {
     const completed = { ...finalSession, completed: true, completedAt: new Date().toISOString() }

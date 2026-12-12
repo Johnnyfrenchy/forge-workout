@@ -110,6 +110,8 @@ export interface Session {
   /** Fin du repos en cours (ms epoch) et sa durée totale (s) : le chrono survit au changement d'onglet */
   restEndsAt?: number
   restTotal?: number
+  /** Exercice affiché en séance (survit au changement d'onglet) */
+  currentExIdx?: number
   /** Réponses du check-in avant séance (énergie, minutes dispo) */
   checkIn?: { energy: Energy; minutes: number | null }
   note?: string | null
