@@ -1,4 +1,6 @@
 import type { Messages } from './index'
+import { flattenGuides } from './guides'
+import { enGuides } from './guides/en'
 
 export const en: Messages = {
   // ── Common ────────────────────────────────────────────────────────────────
@@ -336,4 +338,48 @@ export const en: Messages = {
   'sport.combat': 'COMBAT',
   'sport.ski': 'SKIING',
   'sport.yoga': 'YOGA / MOBILITY',
+  // ── Account ──
+  'acc.title': 'Account',
+  'acc.guestHint': 'Guest: your data stays on this device. Create an account to back it up and get it on all your devices.',
+  'acc.signedAs': p => `SIGNED IN · ${p.email}`,
+  'acc.syncedHint': 'Workouts saved to your account and synced across your devices.',
+  'acc.pending': p => `${p.n} CHANGE(S) WAITING TO UPLOAD`,
+  'acc.synced': 'ALL SYNCED',
+  'acc.modeSignUp': 'CREATE ACCOUNT',
+  'acc.modeSignIn': 'I HAVE AN ACCOUNT',
+  'acc.email': 'Email',
+  'acc.password': 'Password (6+ characters)',
+  'acc.submitSignUp': 'CREATE MY ACCOUNT',
+  'acc.submitSignIn': 'SIGN IN',
+  'acc.forgot': 'Forgot password?',
+  'acc.resetSent': 'Password reset email sent.',
+  'acc.or': 'OR',
+  'acc.google': 'CONTINUE WITH GOOGLE',
+  'acc.signOut': 'SIGN OUT',
+  'acc.signOutTitle': 'Sign out?',
+  'acc.signOutBody': 'Data on this device will be erased. It stays in your account: sign in again to get it back.',
+  'acc.signOutPending': 'Some changes have not been uploaded yet. Get online and try again.',
+  'acc.unavailable': 'Account unavailable: cloud sync not configured.',
+  'acc.err.email': 'Invalid email.',
+  'acc.err.weak': 'Password too short (6 characters minimum).',
+  'acc.err.exists': 'This email already has an account: sign in.',
+  'acc.err.wrong': 'Wrong email or password.',
+  'acc.err.network': 'No internet connection.',
+  'acc.err.popup': 'Google window closed or blocked.',
+  'acc.err.otherMethod': 'This account exists with another sign-in method.',
+  'acc.err.disabled': 'Sign-in method not enabled yet.',
+  'acc.err.domain': 'App domain not authorized in Firebase.',
+  'acc.err.tooMany': 'Too many attempts, try again later.',
+  'acc.err.generic': p => `Sign-in error (${p.code}).`,
+  'onb.haveAccount': 'I ALREADY HAVE AN ACCOUNT',
+
+  // ── Exercise guide (tap on the animation) ────────────────────────────────
+  'guide.open': 'Open the exercise guide',
+  'guide.hint': 'GUIDE',
+  'guide.muscles': 'TARGET MUSCLES',
+  'guide.how': 'HOW TO',
+  'guide.tips': 'KEY POINTS',
+  'guide.avoid': 'MISTAKES TO AVOID',
+  'guide.close': 'CLOSE',
+  ...flattenGuides(enGuides),
 }

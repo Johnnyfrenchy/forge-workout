@@ -1,4 +1,6 @@
 import type { Messages } from './index'
+import { flattenGuides } from './guides'
+import { ptGuides } from './guides/pt'
 
 // Português europeu (pt-PT).
 export const pt: Messages = {
@@ -337,4 +339,48 @@ export const pt: Messages = {
   'sport.combat': 'COMBATE',
   'sport.ski': 'ESQUI',
   'sport.yoga': 'YOGA / MOBILIDADE',
+  // ── Conta ──
+  'acc.title': 'Conta',
+  'acc.guestHint': 'Convidado: os teus dados ficam neste dispositivo. Cria uma conta para os guardar e encontrar em todos os teus dispositivos.',
+  'acc.signedAs': p => `LIGADO · ${p.email}`,
+  'acc.syncedHint': 'Treinos guardados na tua conta e sincronizados entre os teus dispositivos.',
+  'acc.pending': p => `${p.n} ALTERAÇÃO(ÕES) POR ENVIAR`,
+  'acc.synced': 'TUDO SINCRONIZADO',
+  'acc.modeSignUp': 'CRIAR CONTA',
+  'acc.modeSignIn': 'JÁ TENHO CONTA',
+  'acc.email': 'Email',
+  'acc.password': 'Palavra-passe (mín. 6 caracteres)',
+  'acc.submitSignUp': 'CRIAR A MINHA CONTA',
+  'acc.submitSignIn': 'INICIAR SESSÃO',
+  'acc.forgot': 'Esqueceste a palavra-passe?',
+  'acc.resetSent': 'Email de redefinição enviado.',
+  'acc.or': 'OU',
+  'acc.google': 'CONTINUAR COM GOOGLE',
+  'acc.signOut': 'TERMINAR SESSÃO',
+  'acc.signOutTitle': 'Terminar sessão?',
+  'acc.signOutBody': 'Os dados deste dispositivo serão apagados. Ficam na tua conta: inicia sessão de novo para os recuperar.',
+  'acc.signOutPending': 'Há alterações ainda não enviadas. Liga-te à internet e tenta de novo.',
+  'acc.unavailable': 'Conta indisponível: sincronização na nuvem não configurada.',
+  'acc.err.email': 'Email inválido.',
+  'acc.err.weak': 'Palavra-passe demasiado curta (mínimo 6 caracteres).',
+  'acc.err.exists': 'Este email já tem conta: inicia sessão.',
+  'acc.err.wrong': 'Email ou palavra-passe incorretos.',
+  'acc.err.network': 'Sem ligação à internet.',
+  'acc.err.popup': 'Janela Google fechada ou bloqueada.',
+  'acc.err.otherMethod': 'Esta conta existe com outro método de início de sessão.',
+  'acc.err.disabled': 'Método de início de sessão ainda não ativado.',
+  'acc.err.domain': 'Domínio da app não autorizado no Firebase.',
+  'acc.err.tooMany': 'Demasiadas tentativas, tenta mais tarde.',
+  'acc.err.generic': p => `Erro de início de sessão (${p.code}).`,
+  'onb.haveAccount': 'JÁ TENHO CONTA',
+
+  // ── Ficha do exercício (toque na animação) ───────────────────────────────
+  'guide.open': 'Abrir a ficha do exercício',
+  'guide.hint': 'FICHA',
+  'guide.muscles': 'MÚSCULOS TRABALHADOS',
+  'guide.how': 'EXECUÇÃO',
+  'guide.tips': 'PONTOS-CHAVE',
+  'guide.avoid': 'ERROS A EVITAR',
+  'guide.close': 'FECHAR',
+  ...flattenGuides(ptGuides),
 }

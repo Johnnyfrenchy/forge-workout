@@ -2,6 +2,9 @@
 // (le type Messages l'impose à la compilation).
 // Valeur = texte, ou fonction de paramètres pour les textes interpolés.
 
+import { flattenGuides } from './guides'
+import { frGuides } from './guides/fr'
+
 export const fr = {
   // ── Commun ────────────────────────────────────────────────────────────────
   'common.cancel': 'ANNULER',
@@ -342,4 +345,48 @@ export const fr = {
   'sport.combat': 'COMBAT',
   'sport.ski': 'SKI',
   'sport.yoga': 'YOGA / MOBILITÉ',
+  // ── Compte (création / connexion / synchro) ──
+  'acc.title': 'Compte',
+  'acc.guestHint': 'Invité : tes données restent sur cet appareil. Crée un compte pour les sauvegarder et les retrouver sur tous tes appareils.',
+  'acc.signedAs': (p: { email: string }) => `CONNECTÉ · ${p.email}`,
+  'acc.syncedHint': 'Séances sauvegardées dans ton compte et synchronisées entre tes appareils.',
+  'acc.pending': (p: { n: number }) => `${p.n} MODIF. EN ATTENTE D'ENVOI`,
+  'acc.synced': 'TOUT EST SYNCHRONISÉ',
+  'acc.modeSignUp': 'CRÉER UN COMPTE',
+  'acc.modeSignIn': "J'AI UN COMPTE",
+  'acc.email': 'Email',
+  'acc.password': 'Mot de passe (6 caractères min.)',
+  'acc.submitSignUp': 'CRÉER MON COMPTE',
+  'acc.submitSignIn': 'SE CONNECTER',
+  'acc.forgot': 'Mot de passe oublié ?',
+  'acc.resetSent': 'Email de réinitialisation envoyé.',
+  'acc.or': 'OU',
+  'acc.google': 'CONTINUER AVEC GOOGLE',
+  'acc.signOut': 'SE DÉCONNECTER',
+  'acc.signOutTitle': 'Se déconnecter ?',
+  'acc.signOutBody': 'Les données de cet appareil seront effacées. Elles restent dans ton compte : reconnecte-toi pour les retrouver.',
+  'acc.signOutPending': 'Des modifications ne sont pas encore envoyées. Connecte-toi à internet puis réessaie.',
+  'acc.unavailable': 'Compte indisponible : synchro cloud non configurée.',
+  'acc.err.email': 'Email invalide.',
+  'acc.err.weak': 'Mot de passe trop court (6 caractères minimum).',
+  'acc.err.exists': 'Cet email a déjà un compte : connecte-toi.',
+  'acc.err.wrong': 'Email ou mot de passe incorrect.',
+  'acc.err.network': 'Pas de connexion internet.',
+  'acc.err.popup': 'Fenêtre Google fermée ou bloquée.',
+  'acc.err.otherMethod': 'Ce compte existe avec une autre méthode de connexion.',
+  'acc.err.disabled': 'Méthode de connexion pas encore activée.',
+  'acc.err.domain': "Domaine de l'app non autorisé dans Firebase.",
+  'acc.err.tooMany': 'Trop de tentatives, réessaie plus tard.',
+  'acc.err.generic': (p: { code: string }) => `Erreur de connexion (${p.code}).`,
+  'onb.haveAccount': "J'AI DÉJÀ UN COMPTE",
+
+  // ── Fiche exercice (tap sur l'animation) ─────────────────────────────────
+  'guide.open': "Ouvrir la fiche de l'exercice",
+  'guide.hint': 'FICHE',
+  'guide.muscles': 'MUSCLES CIBLÉS',
+  'guide.how': 'EXÉCUTION',
+  'guide.tips': 'POINTS CLÉS',
+  'guide.avoid': 'ERREURS À ÉVITER',
+  'guide.close': 'FERMER',
+  ...flattenGuides(frGuides),
 }

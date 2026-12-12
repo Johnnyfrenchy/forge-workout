@@ -155,3 +155,19 @@ describe('portugais', () => {
     expect(notes.every(n => n.startsWith('↗ Treino 1/12 · Fase 1/4 — volume mais leve'))).toBe(true)
   })
 })
+
+describe('fiches exercice', () => {
+  it('chaque exo de la bibliothèque a sa fiche complète en FR, EN et PT', async () => {
+    const { ALL_EXERCISES } = await import('../src/data/library')
+    const { exerciseGuide } = await import('../src/i18n')
+    for (const lang of ['fr', 'en', 'pt'] as const) {
+      setLang(lang)
+      for (const e of ALL_EXERCISES) {
+        const g = exerciseGuide(e.id)
+        expect(g, `${lang} ${e.id}`).not.toBeNull()
+        for (const v of Object.values(g!)) expect(v.length, `${lang} ${e.id}`).toBeGreaterThan(3)
+      }
+    }
+    expect(exerciseGuide('inconnu')).toBeNull()
+  })
+})
