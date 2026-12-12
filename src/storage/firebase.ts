@@ -1,10 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, signInAnonymously, onAuthStateChanged, type Auth } from 'firebase/auth'
-import {
-  getFirestore, doc, setDoc, getDoc, collection, getDocs,
-  query, orderBy, limit, deleteDoc,
-  type Firestore,
-} from 'firebase/firestore'
+import { getAuth, type Auth } from 'firebase/auth'
+import { initializeFirestore, type Firestore } from 'firebase/firestore'
 
 const FIREBASE_CONFIG = {
   apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
@@ -26,12 +22,20 @@ let _fs: Firestore | null = null
 export function initFirebase(): { auth: Auth; fs: Firestore } {
   if (!_app) _app = initializeApp(FIREBASE_CONFIG)
   if (!_auth) _auth = getAuth(_app)
-  if (!_fs) _fs = getFirestore(_app)
+  // ignoreUndefinedProperties : un champ optionnel à undefined (fréquent dans
+  // les séances) faisait échouer setDoc en silence → séance jamais synchronisée.
+  if (!_fs) _fs = initializeFirestore(_app, { ignoreUndefinedProperties: true })
   return { auth: _auth, fs: _fs }
 }
 
 export {
-  getAuth, signInAnonymously, onAuthStateChanged,
-  getFirestore, doc, setDoc, getDoc, collection, getDocs,
-  query, orderBy, limit, deleteDoc,
-}
+  signInAnonymously, onAuthStateChanged, signOut,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
+  EmailAuthProvider, GoogleAuthProvider, linkWithCredential, linkWithPopup,
+  signInWithPopup, signInWithCredential,
+  type User,
+} from 'firebase/auth'
+
+export {
+  doc, setDoc, getDoc, collection, getDocs, query, orderBy, deleteDoc,
+} from 'firebase/firestore'
