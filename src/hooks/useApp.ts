@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, createContext, useContext } from 'react'
 import { store } from '../storage/store'
 import type { Session, Settings } from '../data/constants'
+import type { Activity } from '../data/sports'
 import { setLang, detectLang } from '../i18n'
 import { configureSound } from '../audio/sound'
 import { resolveSound } from '../audio/cues'
@@ -8,6 +9,8 @@ import { resolveSound } from '../audio/cues'
 export interface AppContextValue {
   bootState: 'loading' | 'needsOnboarding' | 'ready'
   sessions: Session[]
+  /** Séances hors muscu */
+  activities: Activity[]
   settings: Settings | null
   currentSession: Session | null
   tab: string
@@ -19,6 +22,8 @@ export interface AppContextValue {
   finishSession: (finalSession: Session) => Promise<void>
   discardCurrentSession: () => Promise<void>
   deleteSession: (id: string) => Promise<void>
+  addActivity: (activity: Activity) => Promise<void>
+  deleteActivity: (id: string) => Promise<void>
   isFirebase: boolean
 }
 
@@ -33,6 +38,7 @@ export function useApp(): AppContextValue {
 export function useAppState() {
   const [bootState, setBootState] = useState<'loading' | 'needsOnboarding' | 'ready'>('loading')
   const [sessions, setSessions] = useState<Session[]>([])
+  const [activities, setActivities] = useState<Activity[]>([])
   const [settings, setSettings] = useState<Settings | null>(null)
   const [currentSession, setCurrentSession] = useState<Session | null>(null)
   const [tab, setTab] = useState('today')
@@ -42,6 +48,7 @@ export function useAppState() {
       await store.init()
       const data = await store.loadAll()
       setSessions(data.sessions || [])
+      setActivities(data.activities || [])
       setCurrentSession(data.currentSession || null)
       if (!data.settings) {
         setBootState('needsOnboarding')
@@ -112,15 +119,25 @@ export function useAppState() {
     setSessions(prev => prev.filter(s => s.id !== id))
   }, [])
 
+  const addActivity = useCallback(async (activity: Activity) => {
+    await store.saveActivity(activity)
+    setActivities(prev => [activity, ...prev.filter(a => a.id !== activity.id)])
+  }, [])
+
+  const deleteActivity = useCallback(async (id: string) => {
+    await store.deleteActivity(id)
+    setActivities(prev => prev.filter(a => a.id !== id))
+  }, [])
+
   const value = useMemo<AppContextValue>(() => ({
-    bootState, sessions, settings, currentSession, tab, setTab,
+    bootState, sessions, activities, settings, currentSession, tab, setTab,
     completeOnboarding, updateSettings,
     startSession, updateCurrentSession, finishSession, discardCurrentSession,
-    deleteSession,
+    deleteSession, addActivity, deleteActivity,
     isFirebase: store.isFirebase(),
-  }), [bootState, sessions, settings, currentSession, tab,
+  }), [bootState, sessions, activities, settings, currentSession, tab,
       completeOnboarding, updateSettings, startSession, updateCurrentSession,
-      finishSession, discardCurrentSession, deleteSession])
+      finishSession, discardCurrentSession, deleteSession, addActivity, deleteActivity])
 
   return value
 }

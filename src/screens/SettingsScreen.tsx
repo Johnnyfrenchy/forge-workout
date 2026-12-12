@@ -10,7 +10,7 @@ import type { SoundSettings } from '../audio/cues'
 import { playCue } from '../audio/sound'
 
 export function SettingsScreen() {
-  const { settings, updateSettings, sessions, isFirebase } = useApp()
+  const { settings, updateSettings, sessions, activities, isFirebase } = useApp()
   const t = useT()
   const lang = useLang()
   const [showDebug, setShowDebug] = useState(false)
@@ -31,7 +31,7 @@ export function SettingsScreen() {
   }
 
   const exportData = () => {
-    const data = { settings, sessions, exportedAt: new Date().toISOString() }
+    const data = { settings, sessions, activities, exportedAt: new Date().toISOString() }
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')

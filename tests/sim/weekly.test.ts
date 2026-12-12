@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { simulate, plan, table } from './simulate'
-import type { Day } from './simulate'
+import type { Day, SimActivity } from './simulate'
 
 const BIG = ['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings'] as const
 const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)
@@ -60,5 +60,21 @@ describe('simulation multi-semaines — répartition par muscle', () => {
     const byFocus: Record<string, string[]> = {}
     for (const s of [...r.sessions].reverse()) (byFocus[s.focus!] ??= []).push(s.style!)
     for (const styles of Object.values(byFocus)) for (let i = 1; i < styles.length; i++) expect(styles[i]).not.toBe(styles[i - 1])
+  })
+
+  it('muscu 3/sem + course 2/sem + escalade 1/sem : aucun groupe repris avant sa récup', () => {
+    const acts: SimActivity[] = []
+    for (let w = 0; w < 8; w++) {
+      acts.push({ day: w * 7 + 1, hourOffset: -10, sport: 'run', minutes: 50, intensity: 'moderate' }) // mardi matin
+      acts.push({ day: w * 7 + 5, hourOffset: -8, sport: 'run', minutes: 90, intensity: 'hard' })     // samedi matin
+      acts.push({ day: w * 7 + 3, sport: 'climb', minutes: 120, intensity: 'hard' })                   // jeudi soir
+    }
+    const r = simulate(plan(8, [0, 2, 4], i => (i % 2 ? 'home' : 'gym')), { weeklyTarget: 3 }, undefined, acts)
+    const report = table(r)
+    expect(r.restViolations, report).toEqual([])
+    expect(r.sessions.length, report).toBeGreaterThanOrEqual(20)
+    // Le dos reste travaillé malgré l'escalade, sans dépasser la cible avec elle
+    const weeks = Object.keys(r.weekly).sort().slice(4)
+    for (const w of weeks) expect(r.weekly[w].Back ?? 0, `Back ${w}\n${report}`).toBeLessThanOrEqual(12)
   })
 })
