@@ -100,8 +100,7 @@ export function ActiveExerciseCard({
 
           <div className="space-y-2">
             <div className="grid grid-cols-12 gap-2 font-mono text-[9px] text-[var(--ink-low)] tracking-widest px-1">
-              <div className="col-span-1"></div>
-              <div className="col-span-2">{t('ex.colSet')}</div>
+              <div className="col-span-3 text-center">{t('ex.colSet')}</div>
               {!isBodyweight && <div className="col-span-4">{t('ex.colKg')}</div>}
               <div className={isBodyweight ? 'col-span-7' : 'col-span-3'}>{t(unit === 'sec' ? 'ex.colSec' : 'ex.colReps')}</div>
               <div className="col-span-2">RPE</div>
@@ -109,10 +108,10 @@ export function ActiveExerciseCard({
 
             {actualSets.map((s, i) => (
               <div key={i} className="grid grid-cols-12 gap-2 items-center">
-                <div className="col-span-1">
+                <div className="col-span-3 flex items-center justify-center gap-2">
                   <div className={`set-check ${s.done ? 'done' : ''} ${s.done && popIdx === i ? 'pop' : ''}`} onClick={() => toggleSet(i)}></div>
+                  <span className="font-mono text-sm w-4 text-center tabular-nums">{i + 1}</span>
                 </div>
-                <div className="col-span-2 font-mono text-sm">{i + 1}</div>
                 {!isBodyweight && (
                   <div className="col-span-4">
                     <input
