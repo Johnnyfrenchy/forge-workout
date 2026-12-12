@@ -12,6 +12,7 @@ import { buildNextSession, equipmentContext } from '../src/algo/sessionBuilder'
 import { groupsForFocus } from '../src/algo/sessionPicker'
 import { fractionalVolume, MAX_SETS_PER_MUSCLE_SESSION } from '../src/algo/volume'
 import { topOfRange } from '../src/algo/rest'
+import { LADDERS, ladderOf } from '../src/data/ladders'
 
 // Tests de cohérence transverses : bibliothèque ↔ animations ↔ i18n ↔ algo.
 
@@ -25,18 +26,15 @@ describe('bibliothèque', () => {
     expect(ids.length).toBe(new Set(ids).size)
   })
 
-  it('échelles de variantes : cible existante, même groupe, sans cycle', () => {
-    for (const e of ALL_EXERCISES.filter(x => x.harder)) {
-      const h = ALL_EXERCISES.find(x => x.id === e.harder)
-      expect(h, e.id).toBeDefined()
-      expect(h!.group, e.id).toBe(e.group)
-      const seen = new Set([e.id])
-      let next = e.harder
-      while (next) {
-        expect(seen.has(next), `cycle ${e.id}`).toBe(false)
-        seen.add(next)
-        next = ALL_EXERCISES.find(x => x.id === next)?.harder
-      }
+  it('échelles de variantes : crans existants, même groupe, chaque exo dans une seule échelle', () => {
+    const seen = new Set<string>()
+    for (const l of LADDERS) {
+      const defs = l.steps.map(id => ALL_EXERCISES.find(e => e.id === id))
+      for (const [i, d] of defs.entries()) expect(d, `${l.id} ${l.steps[i]}`).toBeDefined()
+      for (const d of defs) expect(d!.group, `${l.id} ${d!.id}`).toBe(defs[0]!.group)
+      for (const id of l.steps) { expect(seen.has(id), id).toBe(false); seen.add(id) }
+      expect(l.entry, l.id).toBeGreaterThanOrEqual(0)
+      expect(l.entry, l.id).toBeLessThan(l.steps.length)
     }
   })
 
@@ -133,7 +131,8 @@ function run(sc: Scenario, weeks = 10) {
       const ids = s.exercises.map(e => e.id)
       if (new Set(ids).size !== ids.length) problems.push(`${where}: exo en double ${ids}`)
       for (const e of s.exercises) {
-        if (!avail.has(e.id)) problems.push(`${where}: ${e.id} indisponible (${location})`)
+        // Salle : une variante poids du corps d'échelle peut remplacer l'exo salle (redescente)
+        if (!avail.has(e.id) && !(location !== 'home' && ladderOf(e.id))) problems.push(`${where}: ${e.id} indisponible (${location})`)
         if (sc.excluded?.includes(e.group)) problems.push(`${where}: ${e.id} groupe exclu`)
         if (!(e.sets >= 1 && Number.isInteger(e.sets))) problems.push(`${where}: ${e.id} sets=${e.sets}`)
         if (!/^\d+(-\d+)?$/.test(e.repsTarget)) problems.push(`${where}: ${e.id} reps=${e.repsTarget}`)
@@ -163,7 +162,7 @@ function run(sc: Scenario, weeks = 10) {
       const top = (r: string) => Number(r.split('-')[1] ?? r)
       sessions = [{
         ...s, date: new Date(now).toISOString(), completed: true,
-        loggedExercises: s.exercises.map(e => ({ id: e.id, name: e.name, group: e.group, weight: e.suggestedWeight ?? (e.equipment === 'bodyweight' || e.equipment === 'band' ? null : 20), reps: Array(e.sets).fill(top(e.repsTarget) - 1), rpe: 7.5, notes: '' })),
+        loggedExercises: s.exercises.map(e => ({ id: e.id, name: e.name, group: e.group, weight: e.suggestedWeight ?? (e.equipment === 'bodyweight' || e.equipment === 'band' ? null : 20), reps: Array(e.sets).fill(top(e.repsTarget) - 1), rpe: 7.5, notes: '', repsTarget: e.repsTarget })),
       }, ...sessions]
     }
   }

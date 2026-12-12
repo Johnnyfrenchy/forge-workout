@@ -3,7 +3,7 @@ import { ConfirmModal } from './ConfirmModal'
 import { ExerciseAnim } from './ExerciseAnim'
 import { ExerciseGuideModal } from './ExerciseGuideModal'
 import { patternFor } from '../anim/patterns'
-import type { ExerciseEntry } from '../data/constants'
+import type { Exercise, ExerciseEntry, Feel } from '../data/constants'
 import { useT, exerciseCue } from '../i18n'
 import { metronomeKey, startMetronome, stopMetronome, subscribeMetronome } from '../audio/sound'
 import { tempoLabel } from '../audio/cues'
@@ -21,11 +21,16 @@ interface Props {
   onRequestSwap: (idx: number) => void
   onSkip: (idx: number) => void
   tempo?: { down: number; up: number } | null
+  /** Position dans l'échelle de variantes (null = exo hors échelle) */
+  ladder?: { pos: number; total: number; easier: Exercise | null; harder: Exercise | null } | null
+  onFeel?: (idx: number, feel: Feel | undefined) => void
+  onSwitchVariant?: (idx: number, def: Exercise) => void
 }
 
 export function ActiveExerciseCard({
   ex, idx, expanded, onExpand,
   onToggleSetDone, onLogSet, onMarkLogged, onRequestSwap, onSkip, tempo,
+  ladder, onFeel, onSwitchVariant,
 }: Props) {
   const t = useT()
   const [confirmSkip, setConfirmSkip] = useState(false)
@@ -89,6 +94,37 @@ export function ActiveExerciseCard({
           )}
           {ex.progressionNote && (
             <div className="font-mono text-[10px] text-[var(--accent)] mb-3">→ {ex.progressionNote}</div>
+          )}
+
+          {ladder && onFeel && (ladder.easier || ladder.harder) && (
+            <div className="mb-3">
+              <div className="font-mono text-[9px] text-[var(--ink-low)] tracking-widest mb-1">{t('ex.ladder', { pos: ladder.pos, total: ladder.total })}</div>
+              <div className="flex gap-2">
+                {([['hard', ladder.easier, 'ex.feelHard'], ['easy', ladder.harder, 'ex.feelEasy']] as const).map(([f, target, label]) => (
+                  <button
+                    key={f}
+                    disabled={!target}
+                    onClick={() => onFeel(idx, ex.feel === f ? undefined : f)}
+                    className={`btn flex-1 text-[10px] py-2 ${ex.feel === f ? 'btn-primary' : 'btn-ghost'} ${target ? '' : 'opacity-30'}`}
+                  >
+                    {f === 'hard' ? '↓ ' : '↑ '}{t(label)}
+                  </button>
+                ))}
+              </div>
+              {ex.feel && (() => {
+                const target = ex.feel === 'easy' ? ladder.harder : ladder.easier
+                return (
+                  <>
+                    <div className="font-mono text-[9px] text-[var(--ink-dim)] mt-1">{t('ex.feelHint')}</div>
+                    {target && onSwitchVariant && (
+                      <button onClick={() => onSwitchVariant(idx, target)} className="btn btn-ghost w-full mt-2 text-[10px] py-2">
+                        {t('ex.switchTo', { name: target.name })}
+                      </button>
+                    )}
+                  </>
+                )
+              })()}
+            </div>
           )}
 
           <div className="flex gap-2 mb-3">

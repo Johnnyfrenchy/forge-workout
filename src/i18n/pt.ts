@@ -233,6 +233,15 @@ export const pt: Messages = {
   'prog.unloadedMore': 'Procura +1 a 2 reps por série neste treino',
   'prog.dbMaxTopped': p => `Halteres no máximo (${p.kg} kg) e ${p.reps} reps atingidas → excêntrica de 3-4 s, pausa em baixo ou um braço de cada vez`,
   'prog.dbMaxMore': p => `Halteres no máximo (${p.kg} kg) → procura +1 a 2 reps por série`,
+  'ladder.upAuto': p => `Nível acima: topo do intervalo atingido em ${p.from}`,
+  'ladder.upFeel': p => `Nível acima: ${p.from} marcado como demasiado fácil`,
+  'ladder.downAuto': p => `Nível abaixo: reps abaixo do intervalo 2 treinos seguidos em ${p.from}`,
+  'ladder.downFeel': p => `Nível abaixo: ${p.from} marcado como demasiado difícil`,
+  'ex.ladder': p => `VARIANTE ${p.pos}/${p.total}`,
+  'ex.feelHard': 'DEMASIADO DIFÍCIL',
+  'ex.feelEasy': 'DEMASIADO FÁCIL',
+  'ex.feelHint': 'Tido em conta no próximo treino',
+  'ex.switchTo': p => `⇄ MUDAR PARA ${p.name} AGORA`,
 
   // ── Algoritmo: regresso / rampa ───────────────────────────────────────────
   'rec.longBreak': p => `⚠ Regresso após ${p.days}d — carga -40%`,
@@ -288,6 +297,13 @@ export const pt: Messages = {
   'cue.h_archer': 'Reps por lado',
   'cue.h_neg_pullup': 'Descida de 3-5 s',
   'cue.h_nordic': 'Desce o mais lentamente possível',
+  'cue.h_incline_pushup': 'Mãos numa mesa ou bancada',
+  'cue.h_band_pushup': 'Elástico nas costas, preso debaixo das mãos',
+  'cue.h_band_pullup': 'Elástico debaixo dos joelhos ou dos pés',
+  'cue.h_inv_row_bent': 'Joelhos fletidos, pés no chão',
+  'cue.h_elev_pike': 'Pés numa cadeira',
+  'cue.h_box_pistol': 'Numa perna, desce até uma cadeira · reps por lado',
+  'cue.h_sl_thrust': 'Ombros no sofá · reps por lado',
 
   // ── Outros desportos (atividades fora da musculação) ─────────────────────
   'activity.add': '+ OUTRO DESPORTO',
