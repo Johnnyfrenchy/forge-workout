@@ -1,4 +1,6 @@
 import type { Messages } from './index'
+import { flattenGuides } from './guides'
+import { enGuides } from './guides/en'
 
 export const en: Messages = {
   // ── Common ────────────────────────────────────────────────────────────────
@@ -354,4 +356,14 @@ export const en: Messages = {
   'acc.err.tooMany': 'Too many attempts, try again later.',
   'acc.err.generic': p => `Sign-in error (${p.code}).`,
   'onb.haveAccount': 'I ALREADY HAVE AN ACCOUNT',
+
+  // ── Exercise guide (tap on the animation) ────────────────────────────────
+  'guide.open': 'Open the exercise guide',
+  'guide.hint': 'GUIDE',
+  'guide.muscles': 'TARGET MUSCLES',
+  'guide.how': 'HOW TO',
+  'guide.tips': 'KEY POINTS',
+  'guide.avoid': 'MISTAKES TO AVOID',
+  'guide.close': 'CLOSE',
+  ...flattenGuides(enGuides),
 }

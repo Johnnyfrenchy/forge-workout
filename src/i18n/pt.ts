@@ -1,4 +1,6 @@
 import type { Messages } from './index'
+import { flattenGuides } from './guides'
+import { ptGuides } from './guides/pt'
 
 // Português europeu (pt-PT).
 export const pt: Messages = {
@@ -355,4 +357,14 @@ export const pt: Messages = {
   'acc.err.tooMany': 'Demasiadas tentativas, tenta mais tarde.',
   'acc.err.generic': p => `Erro de início de sessão (${p.code}).`,
   'onb.haveAccount': 'JÁ TENHO CONTA',
+
+  // ── Ficha do exercício (toque na animação) ───────────────────────────────
+  'guide.open': 'Abrir a ficha do exercício',
+  'guide.hint': 'FICHA',
+  'guide.muscles': 'MÚSCULOS TRABALHADOS',
+  'guide.how': 'EXECUÇÃO',
+  'guide.tips': 'PONTOS-CHAVE',
+  'guide.avoid': 'ERROS A EVITAR',
+  'guide.close': 'FECHAR',
+  ...flattenGuides(ptGuides),
 }

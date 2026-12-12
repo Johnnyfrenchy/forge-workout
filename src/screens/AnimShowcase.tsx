@@ -14,7 +14,7 @@ export function AnimShowcase() {
           const ex = ALL_EXERCISES.find(e => e.id === id)
           const p = patternFor(id)
           return (
-            <div key={id} className="card p-3">
+            <div key={id} data-ex={id} className="card p-3">
               <div className="flex items-center gap-3">
                 <div className="border border-[var(--line)] bg-[var(--bg)]"><ExerciseAnim exerciseId={id} size={132} /></div>
                 <div className="min-w-0">
@@ -26,6 +26,8 @@ export function AnimShowcase() {
                 <div className="flex gap-2 mt-2 opacity-70">
                   <ExerciseAnim exerciseId={id} size={smallSize} atMs={0} />
                   <ExerciseAnim exerciseId={id} size={smallSize} atMs={p.down.ms} />
+                  <ExerciseAnim exerciseId={id} size={smallSize} atMs={p.down.ms * 0.5} arrow />
+                  <ExerciseAnim exerciseId={id} size={smallSize} atMs={p.down.ms + (p.down.hold ?? 0) + p.up.ms * 0.5} arrow />
                 </div>
               )}
             </div>
