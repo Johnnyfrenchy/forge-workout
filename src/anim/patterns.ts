@@ -435,17 +435,17 @@ const inclinePushup = mv('hand', 36, 70,
 const elevPike = mv('hand', 40, G - 1,
   { torso: 196, uArm: 196, fArm: 196, thigh: 139, shin: 139, foot: 30 },
   { torso: 186, uArm: 50, fArm: 196, thigh: 108, shin: 108, foot: 30 },
-  { props: [GROUND, { k: 'box', x: 70, y: 64, w: 22, h: G - 64 }], focus: ['uArm'], track: 'head', arrowSide: -1 })
+  { props: [GROUND, { k: 'box', x: 70, y: 64, w: 22, h: G - 64 }], focus: ['uArm'], track: 'head' })
 
 const invRowBent = mv('hand', 40, 54,
   { torso: 280, uArm: 10, fArm: 5, thigh: 45, shin: 170, foot: 90 },
   { torso: 272, uArm: 120, fArm: 330, thigh: 140, shin: 170, foot: 90 },
-  { props: [GROUND, { k: 'box', x: 18, y: 51, w: 30, h: 3 }], focus: ['upper'], track: 'shoulder', arrowSide: -1 })
+  { props: [GROUND, { k: 'box', x: 18, y: 51, w: 30, h: 3 }], focus: ['upper'], track: 'shoulder' })
 
 const boxPistol = mv('ankle', 62, G - 1,
   { torso: 4, uArm: 90, fArm: 90, thigh: 178, shin: 182, foot: 90, thigh2: 140, shin2: 120, foot2: 60 },
   { torso: 34, uArm: 80, fArm: 80, thigh: 98, shin: 204, foot: 90, thigh2: 92, shin2: 95, foot2: 20 },
-  { props: [GROUND, { k: 'box', x: 28, y: 72, w: 20, h: G - 72 }], focus: ['thigh'], track: 'hip', arrowSide: -1 })
+  { props: [GROUND, { k: 'box', x: 28, y: 72, w: 20, h: G - 72 }], focus: ['thigh'], track: 'hip' })
 
 const gluteBridge = mv('shoulder', 32, G - 3,
   { torso: 270, uArm: 95, fArm: 95, thigh: 50, shin: 160, foot: 90 },
