@@ -140,13 +140,18 @@ export function ActiveSessionScreen() {
       .map(ex => {
         const sets = ex.actualSets || []
         const weights = sets.map(s => s.weight).filter((v): v is number => v != null)
-        const reps = sets.map(s => s.reps).filter((v): v is number => v != null)
+        const repSets = sets.filter(s => s.reps != null)
+        const reps = repSets.map(s => s.reps as number)
+        // Charge par série alignée sur les reps : la progression vérifie le haut de fourchette à la charge de travail
+        const perSet = repSets.map(s => s.weight)
+        const setWeights = perSet.length > 0 && perSet.every((v): v is number => v != null && v > 0) ? perSet as number[] : null
         const rpes = sets.map(s => s.rpe).filter((v): v is number => v != null)
         const avgRpe = rpes.length ? rpes.reduce((a, b) => a + b, 0) / rpes.length : null
         return {
           id: ex.id, name: ex.name, group: ex.group,
           weight: weights.length ? Math.max(...weights) : null,
           reps, rpe: avgRpe, notes: ex.notes || '',
+          ...(setWeights ? { weights: setWeights } : {}),
           repsTarget: ex.repsTarget,
           ...(ex.feel ? { feel: ex.feel } : {}),
         }

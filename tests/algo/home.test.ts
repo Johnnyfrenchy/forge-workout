@@ -172,8 +172,9 @@ describe('mode maison — charge max haltères', () => {
 
   it('sous le plafond : progression normale', () => {
     const goblet = buildExercises('legs', 'heavy', log(12, [6, 6, 6, 6]), [], ctx).find(e => e.id === 'h_goblet')!
-    expect(goblet.repsTarget).toBe('5-6')
-    expect(goblet.suggestedWeight).toBeLessThanOrEqual(20)
+    // 12 → 14 kg = +17 % : double progression, fourchette élargie avant le palier
+    expect(goblet.repsTarget).toBe('5-8')
+    expect(goblet.suggestedWeight).toBe(12)
   })
 })
 
