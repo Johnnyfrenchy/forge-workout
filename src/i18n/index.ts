@@ -97,7 +97,7 @@ export function exerciseCue(id: string, fallback?: string): string {
   return key in DICTS[current] ? (DICTS[current] as Record<string, unknown>)[key] as string : fallback ?? ''
 }
 
-export interface ExerciseGuideText { muscles: string; how: string; tips: string; avoid: string }
+export interface ExerciseGuideText { muscles: string; setup: string; how: string; tips: string; avoid: string }
 
 /** Fiche exercice traduite (clés `guide.<id>.*`), null si l'exo n'en a pas. */
 export function exerciseGuide(id: string): ExerciseGuideText | null {
@@ -105,5 +105,5 @@ export function exerciseGuide(id: string): ExerciseGuideText | null {
   const get = (f: keyof ExerciseGuideText) => d[`guide.${id}.${f}`]
   const muscles = get('muscles')
   if (typeof muscles !== 'string') return null
-  return { muscles, how: get('how') as string, tips: get('tips') as string, avoid: get('avoid') as string }
+  return { muscles, setup: get('setup') as string, how: get('how') as string, tips: get('tips') as string, avoid: get('avoid') as string }
 }

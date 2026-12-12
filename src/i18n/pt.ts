@@ -1,6 +1,7 @@
 import type { Messages } from './index'
 import { flattenGuides } from './guides'
 import { ptGuides } from './guides/pt'
+import { ptSetup } from './guides/setup.pt'
 
 // Português europeu (pt-PT).
 export const pt: Messages = {
@@ -373,9 +374,10 @@ export const pt: Messages = {
   'guide.open': 'Abrir a ficha do exercício',
   'guide.hint': 'FICHA',
   'guide.muscles': 'MÚSCULOS TRABALHADOS',
+  'guide.setup': 'PEGA / POSIÇÃO',
   'guide.how': 'EXECUÇÃO',
   'guide.tips': 'PONTOS-CHAVE',
   'guide.avoid': 'ERROS A EVITAR',
   'guide.close': 'FECHAR',
-  ...flattenGuides(ptGuides),
+  ...flattenGuides(ptGuides, ptSetup),
 }
