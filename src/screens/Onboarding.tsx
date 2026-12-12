@@ -5,6 +5,8 @@ import type { Settings } from '../data/constants'
 import type { Gear, Location } from '../data/gear'
 import { GearPicker } from '../components/GearPicker'
 import { LanguageToggle } from '../components/LanguageToggle'
+import { AccountPanel } from '../components/AccountPanel'
+import { FIREBASE_ENABLED } from '../storage/firebase'
 import { useT, useLang, setLang } from '../i18n'
 
 export function Onboarding() {
@@ -12,6 +14,7 @@ export function Onboarding() {
   const t = useT()
   const lang = useLang()
   const [step, setStep] = useState(0)
+  const [showAccount, setShowAccount] = useState(false)
   const [data, setData] = useState<{
     weeklyTarget: number
     adaptiveDeload: boolean
@@ -50,6 +53,15 @@ export function Onboarding() {
               <div className="mt-4">
                 <button onClick={() => setStep(1)} className="btn btn-primary w-full">{t('onb.s0.start')}</button>
               </div>
+              {FIREBASE_ENABLED && (
+                <div className="mt-3">
+                  {!showAccount ? (
+                    <button onClick={() => setShowAccount(true)} className="btn btn-ghost w-full text-xs">{t('onb.haveAccount')}</button>
+                  ) : (
+                    <div className="card p-4"><AccountPanel defaultMode="signIn" /></div>
+                  )}
+                </div>
+              )}
             </>
           )}
 

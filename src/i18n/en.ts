@@ -1,4 +1,6 @@
 import type { Messages } from './index'
+import { flattenGuides } from './guides'
+import { enGuides } from './guides/en'
 
 export const en: Messages = {
   // ── Common ────────────────────────────────────────────────────────────────
@@ -232,6 +234,15 @@ export const en: Messages = {
   'prog.unloadedMore': 'Aim for +1 to 2 reps per set this session',
   'prog.dbMaxTopped': p => `Dumbbells maxed out (${p.kg} kg) and ${p.reps} reps reached → 3-4 s eccentric, pause at the bottom or single-arm`,
   'prog.dbMaxMore': p => `Dumbbells maxed out (${p.kg} kg) → aim for +1 to 2 reps per set`,
+  'ladder.upAuto': p => `Next step up: top of the range reached on ${p.from}`,
+  'ladder.upFeel': p => `Next step up: ${p.from} flagged too easy`,
+  'ladder.downAuto': p => `Step down: reps below the range 2 sessions in a row on ${p.from}`,
+  'ladder.downFeel': p => `Step down: ${p.from} flagged too hard`,
+  'ex.ladder': p => `VARIATION ${p.pos}/${p.total}`,
+  'ex.feelHard': 'TOO HARD',
+  'ex.feelEasy': 'TOO EASY',
+  'ex.feelHint': 'Applied next session',
+  'ex.switchTo': p => `⇄ SWITCH TO ${p.name} NOW`,
 
   // ── Algorithm: comeback / ramp ────────────────────────────────────────────
   'rec.longBreak': p => `⚠ Back after ${p.days}d — weight -40%`,
@@ -287,6 +298,13 @@ export const en: Messages = {
   'cue.h_archer': 'Reps per side',
   'cue.h_neg_pullup': '3-5 s lowering',
   'cue.h_nordic': 'Lower as slowly as possible',
+  'cue.h_incline_pushup': 'Hands on a table or countertop',
+  'cue.h_band_pushup': 'Band across the back, held under the hands',
+  'cue.h_band_pullup': 'Band under the knees or feet',
+  'cue.h_inv_row_bent': 'Knees bent, feet on the floor',
+  'cue.h_elev_pike': 'Feet on a chair',
+  'cue.h_box_pistol': 'One leg, lower down to a chair · reps per side',
+  'cue.h_sl_thrust': 'Shoulders on the couch · reps per side',
 
   // ── Other sports (non-lifting activities) ───────────────────────────────
   'activity.add': '+ OTHER SPORT',
@@ -322,4 +340,48 @@ export const en: Messages = {
   'sport.combat': 'COMBAT',
   'sport.ski': 'SKIING',
   'sport.yoga': 'YOGA / MOBILITY',
+  // ── Account ──
+  'acc.title': 'Account',
+  'acc.guestHint': 'Guest: your data stays on this device. Create an account to back it up and get it on all your devices.',
+  'acc.signedAs': p => `SIGNED IN · ${p.email}`,
+  'acc.syncedHint': 'Workouts saved to your account and synced across your devices.',
+  'acc.pending': p => `${p.n} CHANGE(S) WAITING TO UPLOAD`,
+  'acc.synced': 'ALL SYNCED',
+  'acc.modeSignUp': 'CREATE ACCOUNT',
+  'acc.modeSignIn': 'I HAVE AN ACCOUNT',
+  'acc.email': 'Email',
+  'acc.password': 'Password (6+ characters)',
+  'acc.submitSignUp': 'CREATE MY ACCOUNT',
+  'acc.submitSignIn': 'SIGN IN',
+  'acc.forgot': 'Forgot password?',
+  'acc.resetSent': 'Password reset email sent.',
+  'acc.or': 'OR',
+  'acc.google': 'CONTINUE WITH GOOGLE',
+  'acc.signOut': 'SIGN OUT',
+  'acc.signOutTitle': 'Sign out?',
+  'acc.signOutBody': 'Data on this device will be erased. It stays in your account: sign in again to get it back.',
+  'acc.signOutPending': 'Some changes have not been uploaded yet. Get online and try again.',
+  'acc.unavailable': 'Account unavailable: cloud sync not configured.',
+  'acc.err.email': 'Invalid email.',
+  'acc.err.weak': 'Password too short (6 characters minimum).',
+  'acc.err.exists': 'This email already has an account: sign in.',
+  'acc.err.wrong': 'Wrong email or password.',
+  'acc.err.network': 'No internet connection.',
+  'acc.err.popup': 'Google window closed or blocked.',
+  'acc.err.otherMethod': 'This account exists with another sign-in method.',
+  'acc.err.disabled': 'Sign-in method not enabled yet.',
+  'acc.err.domain': 'App domain not authorized in Firebase.',
+  'acc.err.tooMany': 'Too many attempts, try again later.',
+  'acc.err.generic': p => `Sign-in error (${p.code}).`,
+  'onb.haveAccount': 'I ALREADY HAVE AN ACCOUNT',
+
+  // ── Exercise guide (tap on the animation) ────────────────────────────────
+  'guide.open': 'Open the exercise guide',
+  'guide.hint': 'GUIDE',
+  'guide.muscles': 'TARGET MUSCLES',
+  'guide.how': 'HOW TO',
+  'guide.tips': 'KEY POINTS',
+  'guide.avoid': 'MISTAKES TO AVOID',
+  'guide.close': 'CLOSE',
+  ...flattenGuides(enGuides),
 }

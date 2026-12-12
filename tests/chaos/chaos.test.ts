@@ -118,7 +118,9 @@ function userLogs(rng: Rng, s: Session): LoggedExercise[] {
     const reps = Array.from({ length: e.sets }, () => (strong ? top : Math.max(1, low + rng.int(-2, 1))))
     const unloaded = e.equipment === 'bodyweight' || e.equipment === 'band' || e.group === 'Core'
     const weight = unloaded ? null : (e.suggestedWeight ?? rng.pick([10, 20, 40, 60]))
-    return { id: e.id, name: e.name, group: e.group, weight, reps, rpe: rng.bool(0.15) ? null : (strong ? rng.pick([7, 7.5, 8]) : rng.pick([8.5, 9, 10])), notes: '' }
+    // Signal TROP FACILE / TROP DUR en masse (échelles), parfois à contre-sens des reps
+    const feel = rng.bool(0.2) ? rng.pick(['easy', 'hard'] as const) : undefined
+    return { id: e.id, name: e.name, group: e.group, weight, reps, rpe: rng.bool(0.15) ? null : (strong ? rng.pick([7, 7.5, 8]) : rng.pick([8.5, 9, 10])), notes: '', repsTarget: e.repsTarget, ...(feel ? { feel } : {}) }
   })
 }
 
@@ -159,7 +161,9 @@ describe('chaos : vie simulée', () => {
           out = forcedKey
             ? buildSessionFromType(forcedKey, history, 'good', false, ctx, settings.excludedGroups ?? [], checkIn, activities)
             : buildNextSession(history, settings, { activities, checkIn, acceptDeload: rng.bool(0.7) })
-          record(rep, seed, checkSession(out, { settings, ctx, history, activities, now, checkIn, forced: !!forcedKey }), where)
+          const vs = checkSession(out, { settings, ctx, history, activities, now, checkIn, forced: !!forcedKey })
+          if (process.env.CHAOS_DEBUG && vs.length) console.log('DEBUG', seed, where, forcedKey, JSON.stringify(out.exercises.map(e => [e.id, e.group, e.role, e.sets, e.progressionNote?.slice(0, 40)])))
+          record(rep, seed, vs, where)
           if (!forcedKey) record(rep, seed, restUnjustified(out, history, settings, activities, now), where)
           record(rep, seed, progressionChecks(out), where)
         })

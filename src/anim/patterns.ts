@@ -33,8 +33,6 @@ export interface Pattern {
   focus?: Seg[]
   /** Articulation suivie par la flèche de direction (défaut : main) */
   track?: keyof Joints
-  /** Côté de la flèche par rapport au mouvement */
-  arrowSide?: 1 | -1
 }
 
 const G = 92 // sol
@@ -47,7 +45,6 @@ interface Opts {
   props?: Prop[]
   focus?: Seg[]
   track?: keyof Joints
-  arrowSide?: 1 | -1
   front?: boolean
   tempo?: { down: Phase; up: Phase }
 }
@@ -63,7 +60,6 @@ function mv(anchor: AnchorJoint, x: number, y: number, a: Angles, b: Angles, o: 
     props: o.props ?? [GROUND],
     focus: o.focus,
     track: o.track,
-    arrowSide: o.arrowSide,
   }
 }
 
@@ -80,22 +76,22 @@ const LEGS_SEATED = { thigh: 90, shin: 180, foot: 90 }
 const squat = mv('ankle', 56, G - 1,
   { torso: 4, uArm: 200, fArm: 20, thigh: 176, shin: 184, foot: 90 },
   { torso: 38, uArm: 230, fArm: 60, thigh: 95, shin: 205, foot: 90 },
-  { props: [GROUND, { k: 'plate', at: 'nape', r: 7 }], focus: ['thigh'], track: 'hip', arrowSide: -1 })
+  { props: [GROUND, { k: 'plate', at: 'nape', r: 7 }], focus: ['thigh'], track: 'hip' })
 
 const frontSquat = mv('ankle', 56, G - 1,
   { torso: 2, uArm: 110, fArm: 320, thigh: 178, shin: 182, foot: 90 },
   { torso: 22, uArm: 125, fArm: 335, thigh: 92, shin: 210, foot: 90 },
-  { props: [GROUND, { k: 'plate', at: 'chest', r: 7 }], focus: ['thigh'], track: 'hip', arrowSide: -1 })
+  { props: [GROUND, { k: 'plate', at: 'chest', r: 7 }], focus: ['thigh'], track: 'hip' })
 
 const goblet = mv('ankle', 56, G - 1,
   { torso: 2, uArm: 165, fArm: 15, thigh: 178, shin: 182, foot: 90 },
   { torso: 25, uArm: 175, fArm: 30, thigh: 92, shin: 208, foot: 90 },
-  { props: [GROUND, { k: 'db', at: 'hand' }], focus: ['thigh'], track: 'hip', arrowSide: -1 })
+  { props: [GROUND, { k: 'db', at: 'hand' }], focus: ['thigh'], track: 'hip' })
 
 const airSquat = mv('ankle', 56, G - 1,
   { torso: 2, uArm: 90, fArm: 90, thigh: 178, shin: 182, foot: 90 },
   { torso: 32, uArm: 85, fArm: 85, thigh: 95, shin: 205, foot: 90 },
-  { focus: ['thigh'], track: 'hip', arrowSide: -1, tempo: { down: { ms: 3000, hold: 300 }, up: { ms: 1200, hold: 400 } } })
+  { focus: ['thigh'], track: 'hip', tempo: { down: { ms: 3000, hold: 300 }, up: { ms: 1200, hold: 400 } } })
 
 const legPress = mv('hip', 40, 74,
   { torso: 321, uArm: 150, fArm: 110, thigh: 18, shin: 120, foot: 30 },
@@ -105,12 +101,12 @@ const legPress = mv('hip', 40, 74,
 const lunge = mv('ankle', 70, G - 1,
   { ...STAND, thigh: 172, shin: 186, thigh2: 200, shin2: 205, foot2: 110 },
   { ...STAND, torso: 4, thigh: 98, shin: 188, thigh2: 190, shin2: 262, foot2: 160 },
-  { focus: ['thigh'], track: 'hip', arrowSide: -1 })
+  { focus: ['thigh'], track: 'hip' })
 
 const bulgarian = mv('ankle', 72, G - 1,
   { ...STAND, torso: 6, thigh: 170, shin: 190, thigh2: 205, shin2: 290, foot2: 250 },
   { ...STAND, torso: 14, thigh: 100, shin: 195, thigh2: 180, shin2: 270, foot2: 250 },
-  { props: [GROUND, { k: 'bench', x: 14, y: 76, w: 22 }], focus: ['thigh'], track: 'hip', arrowSide: -1 })
+  { props: [GROUND, { k: 'bench', x: 14, y: 76, w: 22 }], focus: ['thigh'], track: 'hip' })
 
 const stepUp = mv('ankle', 64, 75,
   { ...STAND, torso: 12, thigh: 105, shin: 182, thigh2: 190, shin2: 180 },
@@ -175,27 +171,27 @@ const kickback = mv('hip', 56, 52,
 const abduction = mv('hip', 60, 64,
   { torso: 0, uArm: 175, fArm: 160, thigh: 178, shin: 180, foot: 180, legL: 0.5 },
   { torso: 0, uArm: 175, fArm: 160, thigh: 215, shin: 200, foot: 180, legL: 0.5 },
-  { front: true, props: [GROUND, { k: 'box', x: 48, y: 64, w: 24, h: 6 }], focus: ['thigh'], track: 'knee', arrowSide: -1 })
+  { front: true, props: [GROUND, { k: 'box', x: 48, y: 64, w: 24, h: 6 }], focus: ['thigh'], track: 'knee' })
 
 const bandWalk = mv('hip', 60, 54,
   { torso: 0, uArm: 175, fArm: 175, thigh: 186, shin: 180, foot: 180, thigh2: 174, shin2: 180, foot2: 180 },
   { torso: 0, uArm: 175, fArm: 175, thigh: 205, shin: 196, foot: 180, thigh2: 174, shin2: 180, foot2: 180 },
-  { front: true, props: [GROUND, { k: 'link', a: 'knee', b: 'knee2' }], focus: ['thigh'], track: 'ankle', arrowSide: -1 })
+  { front: true, props: [GROUND, { k: 'link', a: 'knee', b: 'knee2' }], focus: ['thigh'], track: 'ankle' })
 
 const calf = mv('toe', 62, G - 1,
   { ...STAND, foot: 90 },
   { ...STAND, foot: 125 },
-  { props: [GROUND], focus: ['shin'], track: 'ankle', arrowSide: -1 })
+  { props: [GROUND], focus: ['shin'], track: 'ankle' })
 
 const slCalf = mv('toe', 62, G - 1,
   { ...STAND, foot: 90, thigh2: 180, shin2: 250 },
   { ...STAND, foot: 125, thigh2: 180, shin2: 250 },
-  { focus: ['shin'], track: 'ankle', arrowSide: -1 })
+  { focus: ['shin'], track: 'ankle' })
 
 const seatedCalf = mv('hip', 44, G - 20,
   { torso: 355, uArm: 170, fArm: 110, thigh: 90, shin: 180, foot: 90 },
   { torso: 355, uArm: 170, fArm: 110, thigh: 80, shin: 180, foot: 125 },
-  { props: [GROUND, { k: 'box', x: 32, y: G - 18, w: 18, h: 18 }, { k: 'handle', at: 'knee' }], focus: ['shin'], track: 'knee', arrowSide: -1 })
+  { props: [GROUND, { k: 'box', x: 32, y: G - 18, w: 18, h: 18 }, { k: 'handle', at: 'knee' }], focus: ['shin'], track: 'knee' })
 
 // ─── Poussée ───────────────────────────────────────────────────
 const BENCH: Prop = { k: 'bench', x: 30, y: 70, w: 50 }
@@ -222,12 +218,12 @@ const machinePress = mv('hip', 40, 70,
 const dip = mv('hand', 60, 44,
   { torso: 8, uArm: 180, fArm: 180, thigh: 172, shin: 230, foot: 150 },
   { torso: 25, uArm: 268, fArm: 172, thigh: 175, shin: 235, foot: 150 },
-  { props: [{ k: 'bar', x: 60, y: 44 }], focus: ['upper', 'uArm'], track: 'shoulder', arrowSide: -1 })
+  { props: [{ k: 'bar', x: 60, y: 44 }], focus: ['upper', 'uArm'], track: 'shoulder' })
 
 const benchDip = mv('hand', 34, 68,
   { torso: 5, uArm: 180, fArm: 178, thigh: 90, shin: 120, foot: 20 },
   { torso: 12, uArm: 255, fArm: 170, thigh: 105, shin: 115, foot: 20 },
-  { props: [GROUND, { k: 'bench', x: 14, y: 70, w: 22 }], focus: ['uArm'], track: 'shoulder', arrowSide: -1 })
+  { props: [GROUND, { k: 'bench', x: 14, y: 70, w: 22 }], focus: ['uArm'], track: 'shoulder' })
 
 const pushup = mv('hand', 38, G - 1,
   { torso: 290, uArm: 180, fArm: 180, thigh: 108, shin: 108, foot: 200 },
@@ -247,7 +243,7 @@ const declinePushup = mv('hand', 34, G - 1,
 const pikePushup = mv('hand', 40, G - 1,
   { torso: 212, uArm: 205, fArm: 205, thigh: 150, shin: 150, foot: 90 },
   { torso: 200, uArm: 60, fArm: 200, thigh: 146, shin: 150, foot: 90 },
-  { focus: ['uArm'], track: 'head', arrowSide: -1 })
+  { focus: ['uArm'], track: 'head' })
 
 const ohp = mv('ankle', 56, G - 1,
   { ...STAND, uArm: 155, fArm: 5 },
@@ -293,7 +289,7 @@ const bandApart = mv('ankle', 60, G - 1,
 const pullup = mv('hand', 60, 10,
   { torso: 0, uArm: 0, fArm: 0, thigh: 165, shin: 235, foot: 160 },
   { torso: 10, uArm: 165, fArm: 10, thigh: 160, shin: 240, foot: 165 },
-  { props: [{ k: 'bar', x: 60, y: 10 }], focus: ['upper', 'uArm'], track: 'head', arrowSide: -1, tempo: { down: { ms: 1000, hold: 300 }, up: { ms: 1400, hold: 400 } } })
+  { props: [{ k: 'bar', x: 60, y: 10 }], focus: ['upper', 'uArm'], track: 'head', tempo: { down: { ms: 1000, hold: 300 }, up: { ms: 1400, hold: 400 } } })
 
 const negPullup: Pattern = { ...pullup, from: pullup.to, to: pullup.from, down: { ms: 3000, hold: 200 }, up: { ms: 900, hold: 400 } }
 
@@ -320,7 +316,7 @@ const dbRow = mv('ankle', 74, G - 1,
 const invRow = mv('hand', 40, 54,
   { torso: 282, uArm: 10, fArm: 5, thigh: 102, shin: 102, foot: 10 },
   { torso: 274, uArm: 120, fArm: 330, thigh: 97, shin: 97, foot: 5 },
-  { props: [GROUND, { k: 'box', x: 18, y: 51, w: 30, h: 3 }], focus: ['upper'], track: 'shoulder', arrowSide: -1 })
+  { props: [GROUND, { k: 'box', x: 18, y: 51, w: 30, h: 3 }], focus: ['upper'], track: 'shoulder' })
 
 const pullover = mv('ankle', 52, G - 1,
   { ...STAND, torso: 20, uArm: 40, fArm: 40, thigh: 172, shin: 186 },
@@ -430,6 +426,37 @@ const lyingLeg = mv('hip', 54, G - 3,
   { focus: ['lower'], track: 'ankle' })
 
 // Bande/câble depuis le sol sous les pieds (élastiques maison)
+// Variantes d'échelles (src/data/ladders.ts)
+const inclinePushup = mv('hand', 36, 70,
+  { torso: 304, uArm: 180, fArm: 180, thigh: 138, shin: 138, foot: 212 },
+  { torso: 292, uArm: 112, fArm: 205, thigh: 126, shin: 126, foot: 204 },
+  { props: [GROUND, { k: 'box', x: 22, y: 70, w: 26, h: G - 70 }], focus: ['upper', 'uArm'], track: 'shoulder' })
+
+const elevPike = mv('hand', 40, G - 1,
+  { torso: 196, uArm: 196, fArm: 196, thigh: 139, shin: 139, foot: 30 },
+  { torso: 186, uArm: 50, fArm: 196, thigh: 108, shin: 108, foot: 30 },
+  { props: [GROUND, { k: 'box', x: 70, y: 64, w: 22, h: G - 64 }], focus: ['uArm'], track: 'head' })
+
+const invRowBent = mv('hand', 40, 54,
+  { torso: 280, uArm: 10, fArm: 5, thigh: 45, shin: 170, foot: 90 },
+  { torso: 272, uArm: 120, fArm: 330, thigh: 140, shin: 170, foot: 90 },
+  { props: [GROUND, { k: 'box', x: 18, y: 51, w: 30, h: 3 }], focus: ['upper'], track: 'shoulder' })
+
+const boxPistol = mv('ankle', 62, G - 1,
+  { torso: 4, uArm: 90, fArm: 90, thigh: 178, shin: 182, foot: 90, thigh2: 140, shin2: 120, foot2: 60 },
+  { torso: 34, uArm: 80, fArm: 80, thigh: 98, shin: 204, foot: 90, thigh2: 92, shin2: 95, foot2: 20 },
+  { props: [GROUND, { k: 'box', x: 28, y: 72, w: 20, h: G - 72 }], focus: ['thigh'], track: 'hip' })
+
+const gluteBridge = mv('shoulder', 32, G - 3,
+  { torso: 270, uArm: 95, fArm: 95, thigh: 50, shin: 160, foot: 90 },
+  { torso: 250, uArm: 95, fArm: 95, thigh: 72, shin: 170, foot: 90 },
+  { focus: ['thigh'], track: 'hip' })
+
+const slThrust = mv('shoulder', 32, 71,
+  { torso: 300, uArm: 90, fArm: 90, thigh: 55, shin: 170, foot: 90, thigh2: 40, shin2: 70, foot2: 70 },
+  { torso: 268, uArm: 90, fArm: 90, thigh: 92, shin: 178, foot: 90, thigh2: 85, shin2: 85, foot2: 85 },
+  { props: [GROUND, { k: 'bench', x: 12, y: 73, w: 22 }], focus: ['thigh'], track: 'hip' })
+
 const bandFrom = (p: Pattern, at: Attach = 'hand'): Pattern => {
   const foot = p.from.anchor === 'ankle' ? { x: p.from.x + 3, y: G - 1 } : { x: p.from.x, y: G - 1 }
   return withProps(p, [GROUND, { k: 'cable', at, from: foot, band: true }, { k: 'handle', at }])
@@ -444,6 +471,7 @@ export const PATTERNS = {
   benchPress, floorPress, inclinePress, machinePress, dip, benchDip,
   pushup, kneePushup, declinePushup, pikePushup, ohp, seatedOhp,
   fly, lyingFly, latRaise, rearDelt, facePull, bandApart,
+  inclinePushup, elevPike, invRowBent, boxPistol, gluteBridge, slThrust,
   pullup, negPullup, latPull, bbRow, cableRow, dbRow, invRow, pullover, dbPullover, superman,
   curl, inclineCurl, concCurl, pushdown, skull, overheadExt, kick,
   plank, sidePlank, hangLeg, abWheel, cableCrunch, deadBug, pallof, russianTwist, birdDog, hollow, lyingLeg,
@@ -462,9 +490,11 @@ const BY_ID: Record<string, Pattern> = {
   dip,
   cable_fly: fly,
   pec_deck: withProps(fly, [GROUND, { k: 'box', x: 50, y: 62, w: 20, h: 4 }, { k: 'handle', at: 'hand' }, { k: 'handle', at: 'hand2' }]),
+  h_incline_pushup: inclinePushup,
   h_knee_pushup: kneePushup,
   h_pushup: pushup,
   h_decl_pushup: declinePushup,
+  h_band_pushup: withProps(pushup, [GROUND, { k: 'cable', at: 'chest', from: { x: 38, y: G - 1 }, band: true }]),
   h_archer: pushup,
   h_db_floor: floorPress,
   h_db_fly: lyingFly,
@@ -474,6 +504,7 @@ const BY_ID: Record<string, Pattern> = {
   pullup,
   h_chinup: pullup,
   h_neg_pullup: negPullup,
+  h_band_pullup: withProps(pullup, [{ k: 'bar', x: 60, y: 10 }, { k: 'cable', at: 'knee', from: { x: 60, y: 10 }, band: true }]),
   bb_row: bbRow,
   tbar_row: bbRow,
   lat_pull: latPull,
@@ -482,6 +513,7 @@ const BY_ID: Record<string, Pattern> = {
   h_band_row: withProps(cableRow, [GROUND, { k: 'cable', at: 'hand', from: { x: 100, y: G - 4 }, band: true }]),
   h_db_row: dbRow,
   h_inv_row: invRow,
+  h_inv_row_bent: invRowBent,
   face_pull: facePull,
   h_band_face: withProps(facePull, [GROUND, { k: 'cable', at: 'hand', from: { x: 96, y: 36 }, band: true }]),
   pullover,
@@ -499,6 +531,7 @@ const BY_ID: Record<string, Pattern> = {
   h_band_lat: withProps(latRaise, [GROUND, { k: 'cable', at: 'hand', from: { x: 58, y: G - 1 }, band: true }, { k: 'cable', at: 'hand2', from: { x: 62, y: G - 1 }, band: true }]),
   rear_delt: rearDelt,
   h_pike_pushup: pikePushup,
+  h_elev_pike: elevPike,
 
   // Triceps
   skull,
@@ -530,6 +563,7 @@ const BY_ID: Record<string, Pattern> = {
   h_bw_split: lunge,
   h_step_up: stepUp,
   h_bw_bulgarian: bulgarian,
+  h_box_pistol: boxPistol,
   h_tempo_squat: airSquat,
 
   // Ischios
@@ -550,7 +584,9 @@ const BY_ID: Record<string, Pattern> = {
   cable_kick: kickback,
   abd_mach: abduction,
   h_db_thrust: withProps(hipThrust, [GROUND, { k: 'bench', x: 12, y: 73, w: 22 }, { k: 'db', at: 'hip' }]),
+  h_glute_bridge: gluteBridge,
   h_sl_bridge: glBridge,
+  h_sl_thrust: slThrust,
   h_band_walk: bandWalk,
 
   // Mollets

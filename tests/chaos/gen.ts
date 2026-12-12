@@ -57,7 +57,11 @@ export function randomRpe(rng: Rng): number | null {
 }
 
 export function randomLog(rng: Rng, id: string, group: string, sets: number): LoggedExercise {
-  return { id, name: id, group, weight: randomWeight(rng), reps: randomReps(rng, sets), rpe: randomRpe(rng), notes: '' }
+  return {
+    id, name: id, group, weight: randomWeight(rng), reps: randomReps(rng, sets), rpe: randomRpe(rng), notes: '',
+    ...(rng.bool(0.5) ? { repsTarget: rng.pick(['3-6', '5-6', '8-12', '8-25', '6-15', '10-20', 'abc', '']) } : {}),
+    ...(rng.bool(0.25) ? { feel: rng.pick(['easy', 'hard'] as const) } : {}),
+  }
 }
 
 /** Entrée d'exo minimale mais typée, pour un historique fabriqué. */

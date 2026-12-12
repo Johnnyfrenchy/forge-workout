@@ -2,6 +2,7 @@
 import type { Session, Settings } from '../../src/data/constants'
 import { ALL_EXERCISES } from '../../src/data/library'
 import { isAvailable } from '../../src/data/gear'
+import { ladderOf } from '../../src/data/ladders'
 import type { EquipmentContext } from '../../src/data/gear'
 import type { Activity } from '../../src/data/sports'
 import { activityHoursEquivalent, activityWeekVolume } from '../../src/algo/activities'
@@ -94,7 +95,8 @@ export function checkSession(out: Session, o: CheckOpts): Violation[] {
     for (const txt of [e.progressionNote ?? '', e.name ?? '']) if (BAD_TEXT.test(txt)) add('texte-pourri', `${where}: "${txt}"`)
     const def = ALL_EXERCISES.find(d => d.id === e.id)
     if (!def) add('exo-inconnu', where)
-    else if (!isAvailable(def, o.ctx)) add('matériel', `${where} (${o.ctx.location ?? 'gym'}, gear=${(o.ctx.homeGear ?? []).join('+')})`)
+    // Salle : les crans poids du corps d'une échelle (même « maison ») servent à redescendre
+    else if (!isAvailable(def, o.ctx) && !(o.ctx.location !== 'home' && ladderOf(def.id))) add('matériel', `${where} (${o.ctx.location ?? 'gym'}, gear=${(o.ctx.homeGear ?? []).join('+')})`)
     if (excluded.includes(e.group)) add('groupe-exclu', `${where} ${e.group}`)
   }
 
