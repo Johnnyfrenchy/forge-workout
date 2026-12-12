@@ -238,6 +238,8 @@ export const fr = {
   'prog.weightUp': (p: { inc: number }) => `+${p.inc}kg (top du range atteint, RPE OK)`,
   'prog.holdHighRpe': 'Hold charge (RPE élevé dernière séance)',
   'prog.holdMoreReps': 'Hold charge, vise +1 rep cette séance',
+  'prog.weightUpBig': (p: { inc: number }) => `+${p.inc}kg (palier atteint) → repars en bas de fourchette`,
+  'prog.holdDouble': (p: { reps: number; inc: number }) => `Hold charge, vise ${p.reps} reps partout avant +${p.inc}kg`,
   'prog.unloadedTopped': 'Haut du range atteint → descente 3-4 s, version unilatérale, élastique plus fort ou sac à dos lesté',
   'prog.unloadedMore': 'Vise +1 à 2 reps par série cette séance',
   'prog.dbMaxTopped': (p: { kg: number; reps: number }) => `Haltères au max (${p.kg} kg) et ${p.reps} reps atteintes → descente 3-4 s, pause en bas ou unilatéral`,

@@ -22,12 +22,18 @@ function sanitizeLog(l: unknown): LoggedExercise | null {
   const reps = Array.isArray(o.reps)
     ? o.reps.map(num).filter((r): r is number => r !== null && r >= 0 && r <= 1000).map(Math.round)
     : []
+  // Charges par série : gardées seulement si alignées sur les reps et toutes plausibles
+  const ws = Array.isArray(o.weights) && Array.isArray(o.reps) && o.weights.length === o.reps.length && reps.length === o.reps.length
+    ? o.weights.map(num)
+    : null
+  const weights = ws && ws.length > 0 && ws.every((x): x is number => x !== null && x > 0 && x <= MAX_SANE_KG) ? ws as number[] : null
   return {
     id: o.id,
     name: typeof o.name === 'string' ? o.name : o.id,
     group: typeof o.group === 'string' ? o.group : '',
     weight: w !== null && w > 0 && w <= MAX_SANE_KG ? w : null,
     reps,
+    ...(weights ? { weights } : {}),
     rpe: rpe !== null && rpe >= 1 ? Math.min(10, rpe) : null,
     notes: typeof o.notes === 'string' ? o.notes : '',
     ...(typeof o.repsTarget === 'string' ? { repsTarget: o.repsTarget } : {}),

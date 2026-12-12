@@ -232,6 +232,8 @@ export const pt: Messages = {
   'prog.weightUp': p => `+${p.inc}kg (topo do intervalo atingido, RPE OK)`,
   'prog.holdHighRpe': 'Mantém a carga (RPE elevado no último treino)',
   'prog.holdMoreReps': 'Mantém a carga, procura +1 rep neste treino',
+  'prog.weightUpBig': (p: { inc: number }) => `+${p.inc}kg (patamar atingido) → recomeça no fundo do intervalo`,
+  'prog.holdDouble': (p: { reps: number; inc: number }) => `Mantém a carga, procura ${p.reps} reps em todas as séries antes de +${p.inc}kg`,
   'prog.unloadedTopped': 'Topo do intervalo atingido → excêntrica de 3-4 s, variante unilateral, elástico mais forte ou mochila com peso',
   'prog.unloadedMore': 'Procura +1 a 2 reps por série neste treino',
   'prog.dbMaxTopped': p => `Halteres no máximo (${p.kg} kg) e ${p.reps} reps atingidas → excêntrica de 3-4 s, pausa em baixo ou um braço de cada vez`,

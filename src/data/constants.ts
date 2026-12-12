@@ -79,8 +79,11 @@ export interface LoggedExercise {
   id: string
   name: string
   group: string
+  /** Charge de travail = max des séries */
   weight: number | null
   reps: number[]
+  /** Charge de chaque série, alignée sur `reps` (absent sur les anciens logs ou sans charge) */
+  weights?: number[]
   rpe: number | null
   notes: string
   /** Fourchette visée ce jour-là (échelles : décide montée / descente) */

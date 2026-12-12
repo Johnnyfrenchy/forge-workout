@@ -150,7 +150,8 @@ export function buildExerciseEntry(
     if (topOfRange(repsTarget) <= 6) restSeconds = Math.max(restSeconds, restSecondsFor({ group: exerciseDef.group, role: exerciseDef.role, repsTarget }))
   }
 
-  const progression = computeProgression(lastLog, repsTarget, sets)
+  const progression = computeProgression(lastLog, repsTarget, sets, exerciseDef.equipment)
+  if (progression.repsTarget) repsTarget = progression.repsTarget
   if (isUnloaded(exerciseDef) && lastLog && !lastLog.weight) {
     // Poids du corps / élastique : on progresse en reps puis en difficulté, pas en kg
     progression.suggestedWeight = null

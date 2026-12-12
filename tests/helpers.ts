@@ -29,6 +29,7 @@ export function makeLoggedEx(overrides: Partial<LoggedExercise> = {}): LoggedExe
     reps: overrides.reps || [5, 5, 5, 5],
     rpe: overrides.rpe ?? 8,
     notes: overrides.notes || '',
+    ...(overrides.weights ? { weights: overrides.weights } : {}),
   }
 }
 

@@ -12,6 +12,7 @@ import { WEEKLY_SETS_TARGET } from '../../src/algo/volume'
 import type { Violation } from './invariants'
 import { buildNextSession, buildSessionFromType, equipmentContext, estimateDuration } from '../../src/algo/sessionBuilder'
 import { buildExerciseEntry } from '../../src/algo/exerciseSelector'
+import { loadStep } from '../../src/algo/progression'
 import { shouldProposeDeload } from '../../src/algo/deload'
 import { detectMesocycle, pickSplit } from '../../src/algo/frequency'
 import { groupsForFocus } from '../../src/algo/sessionPicker'
@@ -199,7 +200,8 @@ function progressionChecks(out: Session): Violation[] {
     const last = e.lastSession
     if (!last || last.weight == null || !(last.weight > 0) || last.weight > 400 || e.suggestedWeight == null) continue
     if (e.recoveryAdjusted || e.deloadAdjusted) continue
-    if (e.suggestedWeight > last.weight + 2.5) v.push({ rule: 'progression-saut', detail: `${e.id} ${last.weight} → ${e.suggestedWeight}` })
+    // Un seul palier du matériel à la fois (barre 2,5, haltères 2-2,5, machine 5, kettlebell 4)
+    if (e.suggestedWeight > last.weight + loadStep(e.equipment, last.weight)) v.push({ rule: 'progression-saut', detail: `${e.id} ${last.weight} → ${e.suggestedWeight}` })
     if (e.suggestedWeight < last.weight && !(e.equipment === 'dumbbell' && out.location === 'home')) v.push({ rule: 'progression-baisse', detail: `${e.id} ${last.weight} → ${e.suggestedWeight}` })
   }
   return v

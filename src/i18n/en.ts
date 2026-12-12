@@ -231,6 +231,8 @@ export const en: Messages = {
   'prog.weightUp': p => `+${p.inc}kg (top of range reached, RPE OK)`,
   'prog.holdHighRpe': 'Hold weight (high RPE last session)',
   'prog.holdMoreReps': 'Hold weight, aim for +1 rep this session',
+  'prog.weightUpBig': (p: { inc: number }) => `+${p.inc}kg (step reached) → restart at the bottom of the range`,
+  'prog.holdDouble': (p: { reps: number; inc: number }) => `Hold weight, aim for ${p.reps} reps on every set before +${p.inc}kg`,
   'prog.unloadedTopped': 'Top of range reached → 3-4 s eccentric, single-limb variation, stronger band or weighted backpack',
   'prog.unloadedMore': 'Aim for +1 to 2 reps per set this session',
   'prog.dbMaxTopped': p => `Dumbbells maxed out (${p.kg} kg) and ${p.reps} reps reached → 3-4 s eccentric, pause at the bottom or single-arm`,
