@@ -52,6 +52,7 @@ export function useAppState() {
   const setCurrentSession = useCallback((v: Session | null) => { sessionRef.current.set(v); setCurrentSessionState(v) }, [])
   const [tab, setTab] = useState('today')
 
+  const booted = useRef(false)
   const applyData = useCallback((data: AppData) => {
     setSessions(data.sessions || [])
     setActivities(data.activities || [])
@@ -63,14 +64,29 @@ export function useAppState() {
       setLang(data.settings.language ?? detectLang())
       setSettings(data.settings)
       setBootState('ready')
+      // Séance en cours retrouvée au lancement (app fermée ou tuée) : on y retourne
+      if (!booted.current && data.currentSession) setTab('active')
     }
+    if (data.settings) booted.current = true
   }, [])
 
   useEffect(() => {
     ;(async () => {
+      // Démarrage immédiat sur les données de l'appareil (hors ligne, réseau lent),
+      // puis fusion avec le compte quand le cloud répond.
+      const local = store.loadLocal()
+      if (local.settings) applyData(local)
       await store.init()
       applyData(await store.loadAll())
     })()
+    // Firebase n'a pas pu démarrer hors ligne : on réessaie au retour du réseau
+    const onOnline = async () => {
+      if (store.isFirebase()) return
+      await store.init()
+      if (store.isFirebase()) applyData(await store.loadAll())
+    }
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
   }, [applyData])
 
   const reloadFromAccount = useCallback(async () => {

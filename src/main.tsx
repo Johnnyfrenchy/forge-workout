@@ -15,12 +15,10 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-// Unregister any stale service workers (PWA disabled until Vite-PWA plugin is configured)
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(regs => {
-    regs.forEach(r => r.unregister())
-  }).catch(() => {})
-  if (typeof caches !== 'undefined') {
-    caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {})
-  }
+// Hors ligne : service worker (build uniquement) + stockage protégé de l'éviction
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(e => console.warn('SW registration failed:', e))
+  })
 }
+navigator.storage?.persist?.().catch(() => {})
