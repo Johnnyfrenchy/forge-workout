@@ -230,6 +230,15 @@ export const en: Messages = {
   'prog.unloadedMore': 'Aim for +1 to 2 reps per set this session',
   'prog.dbMaxTopped': p => `Dumbbells maxed out (${p.kg} kg) and ${p.reps} reps reached → 3-4 s eccentric, pause at the bottom or single-arm`,
   'prog.dbMaxMore': p => `Dumbbells maxed out (${p.kg} kg) → aim for +1 to 2 reps per set`,
+  'ladder.upAuto': p => `Next step up: top of the range reached on ${p.from}`,
+  'ladder.upFeel': p => `Next step up: ${p.from} flagged too easy`,
+  'ladder.downAuto': p => `Step down: reps below the range 2 sessions in a row on ${p.from}`,
+  'ladder.downFeel': p => `Step down: ${p.from} flagged too hard`,
+  'ex.ladder': p => `VARIATION ${p.pos}/${p.total}`,
+  'ex.feelHard': 'TOO HARD',
+  'ex.feelEasy': 'TOO EASY',
+  'ex.feelHint': 'Applied next session',
+  'ex.switchTo': p => `⇄ SWITCH TO ${p.name} NOW`,
 
   // ── Algorithm: comeback / ramp ────────────────────────────────────────────
   'rec.longBreak': p => `⚠ Back after ${p.days}d — weight -40%`,
@@ -285,6 +294,13 @@ export const en: Messages = {
   'cue.h_archer': 'Reps per side',
   'cue.h_neg_pullup': '3-5 s lowering',
   'cue.h_nordic': 'Lower as slowly as possible',
+  'cue.h_incline_pushup': 'Hands on a table or countertop',
+  'cue.h_band_pushup': 'Band across the back, held under the hands',
+  'cue.h_band_pullup': 'Band under the knees or feet',
+  'cue.h_inv_row_bent': 'Knees bent, feet on the floor',
+  'cue.h_elev_pike': 'Feet on a chair',
+  'cue.h_box_pistol': 'One leg, lower down to a chair · reps per side',
+  'cue.h_sl_thrust': 'Shoulders on the couch · reps per side',
 
   // ── Other sports (non-lifting activities) ───────────────────────────────
   'activity.add': '+ OTHER SPORT',

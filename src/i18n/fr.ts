@@ -236,6 +236,15 @@ export const fr = {
   'prog.unloadedMore': 'Vise +1 à 2 reps par série cette séance',
   'prog.dbMaxTopped': (p: { kg: number; reps: number }) => `Haltères au max (${p.kg} kg) et ${p.reps} reps atteintes → descente 3-4 s, pause en bas ou unilatéral`,
   'prog.dbMaxMore': (p: { kg: number }) => `Haltères au max (${p.kg} kg) → vise +1 à 2 reps par série`,
+  'ladder.upAuto': (p: { from: string }) => `Cran supérieur : haut de la fourchette atteint sur ${p.from}`,
+  'ladder.upFeel': (p: { from: string }) => `Cran supérieur : ${p.from} signalé trop facile`,
+  'ladder.downAuto': (p: { from: string }) => `Cran inférieur : reps sous la fourchette 2 séances de suite sur ${p.from}`,
+  'ladder.downFeel': (p: { from: string }) => `Cran inférieur : ${p.from} signalé trop dur`,
+  'ex.ladder': (p: { pos: number; total: number }) => `VARIANTE ${p.pos}/${p.total}`,
+  'ex.feelHard': 'TROP DUR',
+  'ex.feelEasy': 'TROP FACILE',
+  'ex.feelHint': 'Pris en compte à la prochaine séance',
+  'ex.switchTo': (p: { name: string }) => `⇄ PASSER À ${p.name} MAINTENANT`,
 
   // ── Algo : reprise / rampe ────────────────────────────────────────────────
   'rec.longBreak': (p: { days: number }) => `⚠ Reprise après ${p.days}j — poids -40%`,
@@ -291,6 +300,13 @@ export const fr = {
   'cue.h_archer': 'Reps par côté',
   'cue.h_neg_pullup': 'Descente 3-5 s',
   'cue.h_nordic': 'Descente la plus lente possible',
+  'cue.h_incline_pushup': 'Mains sur une table ou un plan de travail',
+  'cue.h_band_pushup': 'Élastique dans le dos, tenu sous les mains',
+  'cue.h_band_pullup': 'Élastique sous les genoux ou les pieds',
+  'cue.h_inv_row_bent': 'Genoux fléchis, pieds au sol',
+  'cue.h_elev_pike': 'Pieds sur une chaise',
+  'cue.h_box_pistol': "Sur une jambe, descente jusqu'à une chaise · reps par côté",
+  'cue.h_sl_thrust': 'Épaules sur le canapé · reps par côté',
 
   // ── Autres sports (activités hors muscu) ─────────────────────────────────
   'activity.add': '+ AUTRE SPORT',

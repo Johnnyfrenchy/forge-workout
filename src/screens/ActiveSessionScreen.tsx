@@ -4,7 +4,8 @@ import { buildExerciseEntry } from '../algo/exerciseSelector'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { ActiveExerciseCard } from '../components/ActiveExerciseCard'
 import { SwapExerciseModal } from '../components/SwapExerciseModal'
-import type { Exercise } from '../data/constants'
+import type { Exercise, Feel } from '../data/constants'
+import { ladderNeighbors } from '../algo/ladders'
 import { useT, localizeSessionType } from '../i18n'
 import { playCue, stopMetronome } from '../audio/sound'
 import { restCue, resolveSound } from '../audio/cues'
@@ -113,6 +114,16 @@ export function ActiveSessionScreen() {
     if (exIdx < exercises.length - 1) setCurrentExIdx(exIdx + 1)
   }
 
+  // Signal « trop facile / trop dur » : enregistré avec l'exo, l'échelle bouge à la séance suivante
+  const setFeel = async (exIdx: number, feel: Feel | undefined) => {
+    await updateCurrentSession(cs => {
+      const next = { ...cs, exercises: [...cs.exercises] }
+      next.exercises[exIdx] = { ...next.exercises[exIdx], feel }
+      return next
+    })
+  }
+  const ladderCtx = { location: currentSession.location ?? 'gym', homeGear: settings?.homeGear ?? [] } as const
+
   const handleSwap = async (exIdx: number, replacementDef: Exercise) => {
     const newEntry = buildExerciseEntry(replacementDef, currentSession.style as 'heavy' | 'hyper' || 'hyper', sessions, currentSession.focus || 'upper', currentSession.location === 'home', settings?.homeMaxDumbbellKg)
     await updateCurrentSession(cs => {
@@ -137,6 +148,8 @@ export function ActiveSessionScreen() {
           id: ex.id, name: ex.name, group: ex.group,
           weight: weights.length ? Math.max(...weights) : null,
           reps, rpe: avgRpe, notes: ex.notes || '',
+          repsTarget: ex.repsTarget,
+          ...(ex.feel ? { feel: ex.feel } : {}),
         }
       })
     await finishSession({ ...currentSession, loggedExercises, sentiment: sentiment || undefined, sessionNote })
@@ -195,6 +208,9 @@ export function ActiveSessionScreen() {
             onRequestSwap={idx => setSwapTargetIdx(idx)}
             onSkip={handleSkip}
             tempo={tempo}
+            ladder={ladderNeighbors(ex.id, ladderCtx)}
+            onFeel={setFeel}
+            onSwitchVariant={handleSwap}
           />
         ))}
       </div>

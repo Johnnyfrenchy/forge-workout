@@ -83,15 +83,17 @@ describe('mode maison', () => {
 })
 
 import { makeSession, makeLoggedEx, daysAgoISO } from '../helpers'
-import { isVerticalPull, HOME_UNLOADED_REPS } from '../../src/algo/exerciseSelector'
+import { isVerticalPull, HOME_UNLOADED_REPS, homeRepsFor } from '../../src/algo/exerciseSelector'
+import { LADDER_REPS } from '../../src/data/ladders'
 
 describe('mode maison — progression et patrons', () => {
   const bw = { location: 'home' as const, homeGear: [] as Gear[] }
 
-  it('sans charge : rep range étendu jusqu\'à 25', () => {
+  it('sans charge : rep range étendu jusqu\'à 25, 8-20 sur un cran d\'échelle', () => {
     const exs = buildExercises('push', 'hyper', [], [], bw)
     const pushup = exs.find(e => e.group === 'Chest')!
-    expect(pushup.repsTarget).toBe(HOME_UNLOADED_REPS)
+    expect(pushup.repsTarget).toBe(LADDER_REPS)
+    expect(homeRepsFor(ALL_EXERCISES.find(e => e.id === 'h_superman')!)).toBe(HOME_UNLOADED_REPS)
   })
 
   it('débutant : commence en bas de l\'échelle (pompes genoux)', () => {

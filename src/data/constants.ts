@@ -42,9 +42,10 @@ export interface Exercise {
   homeReps?: string
   /** Consigne d'exécution affichée avec l'exo */
   cue?: string
-  /** Variante plus dure (id) : remplace l'exo quand le haut du range est atteint */
-  harder?: string
 }
+
+/** Ressenti signalé sur une variante d'échelle : fait monter / descendre d'un cran */
+export type Feel = 'easy' | 'hard'
 
 export interface ActualSet {
   weight: number | null
@@ -71,6 +72,8 @@ export interface ExerciseEntry extends Exercise {
   recoveryAdjusted?: boolean
   deloadAdjusted?: boolean
   onboardingAdjusted?: boolean
+  /** Signal « trop facile / trop dur » sur une variante d'échelle */
+  feel?: Feel
 }
 
 export interface LoggedExercise {
@@ -81,6 +84,10 @@ export interface LoggedExercise {
   reps: number[]
   rpe: number | null
   notes: string
+  /** Fourchette visée ce jour-là (échelles : décide montée / descente) */
+  repsTarget?: string
+  /** Signal « trop facile / trop dur » (échelles de variantes) */
+  feel?: Feel
 }
 
 export interface Session {
