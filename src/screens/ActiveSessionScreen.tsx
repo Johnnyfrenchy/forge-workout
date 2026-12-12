@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useApp } from '../hooks/useApp'
 import { buildExerciseEntry } from '../algo/exerciseSelector'
 import { ConfirmModal } from '../components/ConfirmModal'
@@ -53,7 +53,6 @@ export function ActiveSessionScreen() {
   }
 
   const exercises = currentSession.exercises || []
-  const currentEx = exercises[currentExIdx]
   const allLogged = exercises.every(ex => ex.logged)
 
   const logSet = async (exIdx: number, setIdx: number, field: string, value: any) => {

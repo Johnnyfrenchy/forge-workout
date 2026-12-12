@@ -172,7 +172,7 @@ export function ActiveExerciseCard({
             <NoteInput exIdx={idx} value={ex.notes || ''} onLogSet={onLogSet} />
           </div>
 
-          <button onClick={() => { if (metroOn) stopMetronome(); onMarkLogged(idx) }} className="btn btn-primary w-full mt-3 text-xs">
+          <button onClick={() => onMarkLogged(idx)} className="btn btn-primary w-full mt-3 text-xs">
             {t('ex.next')}
           </button>
         </div>
