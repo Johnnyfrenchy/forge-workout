@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { patternFor, type Pattern, type Prop } from '../anim/patterns'
 import { cycleMs, poseAt, SEG } from '../anim/skeleton'
 import { attachPoint, fitBox, focusPath, frame, type Box, type Frame } from '../anim/render'
+import { arrowOffset } from '../anim/arrow'
+import type { Pt } from '../anim/skeleton'
 import { useT } from '../i18n'
 
 interface Props {
@@ -9,6 +11,8 @@ interface Props {
   size?: number
   /** Fige l'animation à cet instant du cycle (ms) */
   atMs?: number
+  /** Affiche la flèche même figée (page de preview ?anim) */
+  arrow?: boolean
 }
 
 function prefersReducedMotion(): boolean {
@@ -18,7 +22,7 @@ function prefersReducedMotion(): boolean {
 const LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
 /** Pictogramme animé du mouvement (silhouette lime, boucle). null si l'exo n'a pas d'animation. */
-export function ExerciseAnim({ exerciseId, size = 88, atMs }: Props) {
+export function ExerciseAnim({ exerciseId, size = 88, atMs, arrow }: Props) {
   const tr = useT()
   const pattern = useMemo(() => patternFor(exerciseId), [exerciseId])
   const [ms, setMs] = useState(0)
@@ -28,6 +32,7 @@ export function ExerciseAnim({ exerciseId, size = 88, atMs }: Props) {
     const samples = [0, 0.25, 0.5, 0.75, 1].map(k => poseAt(pattern.from, pattern.to, pattern.down, pattern.up, k * pattern.down.ms))
     return fitBox(samples, pattern.props)
   }, [pattern])
+  const offset = useMemo(() => (pattern && box ? arrowOffset(pattern, box, Math.max(box.w / 34, 3)) : null), [pattern, box])
 
   useEffect(() => {
     if (!pattern || reduced || atMs !== undefined) return
@@ -77,7 +82,7 @@ export function ExerciseAnim({ exerciseId, size = 88, atMs }: Props) {
       <Joints f={f} r={sw * 0.32} />
       {pattern.props.map((p, i) => <Equipment key={i} p={p} f={f} sw={sw} layer="front" />)}
 
-      {!reduced && atMs === undefined && <Arrow pattern={pattern} f={f} next={at(t + 80)} sw={sw} />}
+      {((!reduced && atMs === undefined) || arrow) && offset && <Arrow pattern={pattern} f={f} next={at(t + 80)} offset={offset} />}
     </svg>
   )
 }
@@ -91,8 +96,8 @@ function Joints({ f, r }: { f: Frame; r: number }) {
   return <g fill="var(--bg)">{pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={r} />)}</g>
 }
 
-/** Flèche de direction à côté du point suivi, visible seulement quand ça bouge. */
-function Arrow({ pattern, f, next, sw }: { pattern: Pattern; f: Frame; next: Frame; sw: number }) {
+/** Flèche de direction, décalée de façon fixe à côté du point suivi (voir anim/arrow.ts). */
+function Arrow({ pattern, f, next, offset }: { pattern: Pattern; f: Frame; next: Frame; offset: Pt }) {
   const key = pattern.track ?? 'hand'
   const a = f.j[key]
   const b = next.j[key]
@@ -101,10 +106,8 @@ function Arrow({ pattern, f, next, sw }: { pattern: Pattern; f: Frame; next: Fra
   const v = Math.hypot(dx, dy)
   if (v < 0.25) return null
   const ux = dx / v, uy = dy / v
-  const side = pattern.arrowSide ?? 1
-  const off = 10 + sw
-  const cx = a.x - uy * off * side
-  const cy = a.y + ux * off * side
+  const cx = a.x + offset.x
+  const cy = a.y + offset.y
   const L = 4.5
   const tip = { x: cx + ux * L, y: cy + uy * L }
   const tail = { x: cx - ux * L, y: cy - uy * L }

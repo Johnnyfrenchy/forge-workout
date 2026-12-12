@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { ConfirmModal } from './ConfirmModal'
 import { ExerciseAnim } from './ExerciseAnim'
+import { ExerciseGuideModal } from './ExerciseGuideModal'
 import { patternFor } from '../anim/patterns'
 import type { ExerciseEntry } from '../data/constants'
 import { useT, exerciseCue } from '../i18n'
@@ -29,6 +30,7 @@ export function ActiveExerciseCard({
   const t = useT()
   const [confirmSkip, setConfirmSkip] = useState(false)
   const [popIdx, setPopIdx] = useState<number | null>(null)
+  const [showGuide, setShowGuide] = useState(false)
   const actualSets = ex.actualSets || Array.from({ length: ex.sets }, () => ({ weight: null, reps: null, rpe: null, done: false }))
   const doneCount = actualSets.filter(s => s.done).length
   const unit = ex.repUnit || 'reps'
@@ -68,9 +70,14 @@ export function ActiveExerciseCard({
       {expanded && (
         <div className="border-t border-[var(--line)] p-3 anim-fade-up">
           {patternFor(ex.id) && (
-            <div className="flex justify-center mb-3 border border-[var(--line)] bg-[var(--bg)]">
+            <button
+              onClick={() => setShowGuide(true)}
+              aria-label={t('guide.open')}
+              className="relative w-full flex justify-center mb-3 border border-[var(--line)] bg-[var(--bg)]"
+            >
               <ExerciseAnim exerciseId={ex.id} size={168} />
-            </div>
+              <span className="absolute top-1.5 right-2 font-mono text-[9px] tracking-widest text-[var(--ink-low)]">ⓘ {t('guide.hint')}</span>
+            </button>
           )}
           {ex.lastSession && (
             <div className="font-mono text-[10px] text-[var(--ink-dim)] mb-3">
@@ -154,6 +161,10 @@ export function ActiveExerciseCard({
             {t('ex.next')}
           </button>
         </div>
+      )}
+
+      {showGuide && (
+        <ExerciseGuideModal exerciseId={ex.id} name={ex.name} cue={ex.cue} onClose={() => setShowGuide(false)} />
       )}
 
       {confirmSkip && (

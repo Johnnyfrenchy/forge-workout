@@ -2,6 +2,9 @@
 // (le type Messages l'impose à la compilation).
 // Valeur = texte, ou fonction de paramètres pour les textes interpolés.
 
+import { flattenGuides } from './guides'
+import { frGuides } from './guides/fr'
+
 export const fr = {
   // ── Commun ────────────────────────────────────────────────────────────────
   'common.cancel': 'ANNULER',
@@ -326,4 +329,14 @@ export const fr = {
   'sport.combat': 'COMBAT',
   'sport.ski': 'SKI',
   'sport.yoga': 'YOGA / MOBILITÉ',
+
+  // ── Fiche exercice (tap sur l'animation) ─────────────────────────────────
+  'guide.open': "Ouvrir la fiche de l'exercice",
+  'guide.hint': 'FICHE',
+  'guide.muscles': 'MUSCLES CIBLÉS',
+  'guide.how': 'EXÉCUTION',
+  'guide.tips': 'POINTS CLÉS',
+  'guide.avoid': 'ERREURS À ÉVITER',
+  'guide.close': 'FERMER',
+  ...flattenGuides(frGuides),
 }
