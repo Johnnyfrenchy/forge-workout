@@ -12,7 +12,6 @@ import { playRestEnd } from '../audio/sound'
 export function ActiveSessionScreen() {
   const { currentSession, updateCurrentSession, finishSession, discardCurrentSession, sessions, settings } = useApp()
   const t = useT()
-  const [currentExIdx, setCurrentExIdx] = useState(0)
   const [restRemaining, setRestRemaining] = useState(0)
   const [sentiment, setSentiment] = useState<string | null>(null)
   const [sessionNote, setSessionNote] = useState('')
@@ -21,6 +20,9 @@ export function ActiveSessionScreen() {
   const [swapTargetIdx, setSwapTargetIdx] = useState<number | null>(null)
 
   // Fin du repos stockée dans la séance : le chrono survit au changement d'onglet.
+  const currentExIdx = Math.min(currentSession?.currentExIdx ?? 0, Math.max(0, (currentSession?.exercises.length ?? 1) - 1))
+  const setCurrentExIdx = (i: number) => { void updateCurrentSession(cs => ({ ...cs, currentExIdx: i })) }
+
   const restEndsAt = currentSession?.restEndsAt ?? null
   const restTotal = currentSession?.restTotal ?? 60
 
