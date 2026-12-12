@@ -2,6 +2,7 @@ import type { SoundSettings } from '../audio/cues'
 import type { Gear, Location } from './gear'
 import type { Lang } from '../i18n'
 import type { LastCheckIn, Energy } from '../algo/checkIn'
+import type { Activity } from './sports'
 
 export const STORAGE_KEY = 'forge_workout_v1'
 
@@ -128,4 +129,6 @@ export interface AppData {
   sessions: Session[]
   settings: Settings | null
   currentSession: Session | null
+  /** Séances hors muscu (course, vélo, escalade…) */
+  activities?: Activity[]
 }

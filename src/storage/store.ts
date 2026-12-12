@@ -1,6 +1,7 @@
 import { STORAGE_KEY } from '../data/constants'
 import { FIREBASE_ENABLED, initFirebase, signInAnonymously, onAuthStateChanged, doc, setDoc, getDoc, collection, getDocs, query, orderBy, limit, deleteDoc } from './firebase'
 import type { Session, Settings, AppData } from '../data/constants'
+import type { Activity } from '../data/sports'
 import type { Firestore } from 'firebase/firestore'
 
 export class Store {
@@ -63,7 +64,11 @@ export class Store {
       const curSnap = await getDoc(currentDoc)
       const currentSession: Session | null = curSnap.exists() ? curSnap.data() as Session : null
 
-      const merged: AppData = { sessions, settings: settings || local.settings, currentSession }
+      const actSnap = await getDocs(query(collection(this.fs, `users/${this.uid}/activities`), orderBy('date', 'desc'), limit(200)))
+      const activities: Activity[] = []
+      actSnap.forEach(d => activities.push(d.data() as Activity))
+
+      const merged: AppData = { sessions, settings: settings || local.settings, currentSession, activities }
       this.writeLocal(merged)
       return merged
     } catch (e) {
@@ -101,6 +106,26 @@ export class Store {
     if (!this._firebaseOn || !this.fs || !this.uid) return
     try {
       await deleteDoc(doc(this.fs, `users/${this.uid}/sessions/${sessionId}`))
+    } catch (e) { console.warn(e) }
+  }
+
+  async saveActivity(activity: Activity): Promise<void> {
+    const local = this.readLocal()
+    local.activities = [activity, ...(local.activities ?? []).filter(a => a.id !== activity.id)]
+    this.writeLocal(local)
+    if (!this._firebaseOn || !this.fs || !this.uid) return
+    try {
+      await setDoc(doc(this.fs, `users/${this.uid}/activities/${activity.id}`), activity)
+    } catch (e) { console.warn(e) }
+  }
+
+  async deleteActivity(id: string): Promise<void> {
+    const local = this.readLocal()
+    local.activities = (local.activities ?? []).filter(a => a.id !== id)
+    this.writeLocal(local)
+    if (!this._firebaseOn || !this.fs || !this.uid) return
+    try {
+      await deleteDoc(doc(this.fs, `users/${this.uid}/activities/${id}`))
     } catch (e) { console.warn(e) }
   }
 

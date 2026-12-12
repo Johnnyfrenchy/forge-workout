@@ -150,7 +150,7 @@ describe('portugais', () => {
     setLang('pt')
     expect(t('today.start')).toBe('→ INICIAR TREINO')
     expect(computeProgression(null, '8-12', 3).note).toBe('Primeira vez — escolhe uma carga técnica')
-    const s = buildSessionFromType('FULL_A', [], 'good', false, SPLITS.FULL_BODY)
+    const s = buildSessionFromType('FULL_A', [], 'good', false)
     const notes = s.exercises.map(e => e.progressionNote ?? '')
     expect(notes.every(n => n.startsWith('↗ Treino 1/12 · Fase 1/4 — volume mais leve'))).toBe(true)
   })

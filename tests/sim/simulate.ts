@@ -3,6 +3,11 @@ import { buildNextSession } from '../../src/algo/sessionBuilder'
 import type { Session, Settings } from '../../src/data/constants'
 import type { Gear, Location } from '../../src/data/gear'
 import { isoWeekKey } from '../../src/algo/deload'
+import type { Activity, Intensity, SportId } from '../../src/data/sports'
+import { activityRecoveryHours } from '../../src/algo/activities'
+
+/** Activité hors muscu planifiée : jour (0 = lundi S1) + heures de décalage par rapport à 18 h */
+export interface SimActivity { day: number; hourOffset?: number; sport: SportId; minutes: number; intensity: Intensity }
 
 export const MAIN = ['Chest', 'Back', 'Shoulders', 'Quads', 'Hamstrings', 'Glutes', 'Triceps', 'Biceps', 'Calves'] as const
 
@@ -22,12 +27,16 @@ export interface SimResult {
 const START = new Date('2026-01-05T18:00:00Z').getTime() // lundi
 const DAY = 86400000
 
-export function simulate(days: Day[], base: Partial<Settings>, homeGear: Gear[] = ['dumbbell', 'pullup_bar', 'band']): SimResult {
+export function simulate(days: Day[], base: Partial<Settings>, homeGear: Gear[] = ['dumbbell', 'pullup_bar', 'band'], acts: SimActivity[] = []): SimResult {
   let sessions: Session[] = []
   const weekly: SimResult['weekly'] = {}
   const hits: SimResult['hits'] = {}
   const lastHit: Record<string, number> = {}
   const restViolations: [string, number][] = []
+  const allActs: Activity[] = acts.map((a, i) => ({
+    id: `a${i}`, date: new Date(START + a.day * DAY + (a.hourOffset ?? 0) * 3600000).toISOString(),
+    sport: a.sport, minutes: a.minutes, intensity: a.intensity,
+  }))
   vi.useFakeTimers()
   try {
     for (const d of days) {
@@ -38,7 +47,8 @@ export function simulate(days: Day[], base: Partial<Settings>, homeGear: Gear[] 
         createdAt: new Date(START - DAY).toISOString(),
         ...base, location: d.location, homeGear,
       }
-      const s = buildNextSession(sessions, settings)
+      const activities = allActs.filter(a => new Date(a.date).getTime() <= now)
+      const s = buildNextSession(sessions, settings, { activities })
       if (s.type === 'rest' || s.exercises.length === 0) continue
       const done: Session = {
         ...s, date: new Date(now).toISOString(), completed: true,
@@ -61,6 +71,11 @@ export function simulate(days: Day[], base: Partial<Settings>, homeGear: Gear[] 
         hits[wk][g] = (hits[wk][g] ?? 0) + 1
         if (lastHit[g] !== undefined && now - lastHit[g] < 48 * 3600000) restViolations.push([g, (now - lastHit[g]) / 3600000])
         lastHit[g] = now
+        // Récup imposée par une activité hors muscu
+        for (const a of activities) {
+          const since = (now - new Date(a.date).getTime()) / 3600000
+          if (since < activityRecoveryHours(a, g)) restViolations.push([`${g}<${a.sport}`, since])
+        }
       }
     }
   } finally {

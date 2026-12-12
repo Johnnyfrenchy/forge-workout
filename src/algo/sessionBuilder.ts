@@ -8,6 +8,8 @@ import { daysSinceLastSession, applyRecoveryAdjustment, applyDeloadAdjustment, a
 import { shouldProposeDeload } from './deload'
 import type { Session, Settings } from '../data/constants'
 import type { EquipmentContext } from '../data/gear'
+import type { Activity } from '../data/sports'
+import { limitingActivity } from './activities'
 import { availableExercises } from '../data/library'
 import { t } from '../i18n'
 import { applyCheckIn, estimateMinutes } from './checkIn'
@@ -41,10 +43,13 @@ export interface SessionOverrides {
   acceptDeload?: boolean
   /** Check-in avant séance : énergie + temps dispo (le lieu passe par settings.location) */
   checkIn?: { energy: Energy; minutes: number | null }
+  /** Activités hors muscu (course, escalade…) : comptent dans la récup 48 h et le volume 7 j */
+  activities?: readonly Activity[]
 }
 
 export function buildNextSession(sessions: Session[], settings: Settings, overrides: SessionOverrides = {}): Session {
   const split = overrides.split || pickSplit(sessions, settings.weeklyTarget, settings)
+  const activities = overrides.activities ?? []
   const daysSince = daysSinceLastSession(sessions)
   const ctx = equipmentContext(settings)
   const home = ctx.location === 'home'
@@ -77,16 +82,16 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     }
   }
 
-  const picked = pickNextSessionType(sessions, split)
+  const picked = pickNextSessionType(sessions, split, activities)
   if (!picked) return restSession(split)
 
   // Repos 48 h strict : si aucun type de séance n'est entièrement reposé, on retire
   // les groupes travaillés il y a moins de 48 h au lieu de les reprogrammer.
   const tired = !picked.restOK && settings.strictRest
-    ? groupsForFocus(picked.focus).filter(g => hoursSinceGroupTrained(sessions, g) < 48)
+    ? groupsForFocus(picked.focus).filter(g => hoursSinceGroupTrained(sessions, g, activities) < 48)
     : []
   const volumeCap = sessionVolumeCap(split, effectiveFrequency(sessions, settings.weeklyTarget))
-  let exercises = buildExercises(picked.focus, picked.style, sessions, [...(settings.excludedGroups || []), ...tired], ctx, volumeCap)
+  let exercises = buildExercises(picked.focus, picked.style, sessions, [...(settings.excludedGroups || []), ...tired], ctx, volumeCap, activities)
   if (tired.length && !exercises.some(e => e.group !== 'Core')) return restSession(split)
 
   // ── Post-processors (ordre intentionnel) ──────────────────────────────────
@@ -128,8 +133,18 @@ export function buildNextSession(sessions: Session[], settings: Settings, overri
     restOK: picked.restOK,
     location: ctx.location,
     ...(overrides.checkIn ? { checkIn: overrides.checkIn } : {}),
-    note: picked.restOK ? null : tired.length ? t('session.tiredRemoved', { groups: tired.join(', ') }) : t('session.someRecovering'),
+    note: picked.restOK ? null : restNote(tired, groupsForFocus(picked.focus), activities),
   }
+}
+
+/** Note de récup : cite le sport quand c'est une activité hors muscu qui fatigue encore les groupes. */
+function restNote(tired: readonly string[], focusGroups: readonly string[], activities: readonly Activity[]): string {
+  const sport = limitingActivity(activities, tired.length ? tired : focusGroups)
+  if (sport) {
+    const name = t(`sport.${sport.sport}` as const)
+    return tired.length ? t('activity.tiredRemoved', { sport: name, groups: tired.join(', ') }) : t('activity.someRecovering', { sport: name })
+  }
+  return tired.length ? t('session.tiredRemoved', { groups: tired.join(', ') }) : t('session.someRecovering')
 }
 
 export function buildSessionFromType(
@@ -140,11 +155,12 @@ export function buildSessionFromType(
   ctx: EquipmentContext = {},
   excludedGroups: string[] = [],
   checkIn?: SessionOverrides['checkIn'],
+  activities: readonly Activity[] = [],
 ): Session {
   const type = SESSION_TYPES[sessionKey]
   const home = ctx.location === 'home'
   const daysSince = daysSinceLastSession(sessions)
-  let exs = buildExercises(type.focus, type.style, sessions, excludedGroups, ctx)
+  let exs = buildExercises(type.focus, type.style, sessions, excludedGroups, ctx, undefined, activities)
   exs = applyTrainingRamp(exs, sessions, undefined, availableExercises(ctx))
   if (daysSince > 3) {
     exs = applyRecoveryAdjustment(exs, recovery, daysSince)

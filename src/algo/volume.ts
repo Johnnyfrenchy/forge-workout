@@ -1,4 +1,6 @@
 import type { ExerciseEntry, Session } from '../data/constants'
+import type { Activity } from '../data/sports'
+import { activityWeekVolume } from './activities'
 
 // Volume par muscle et par séance (synthèse « programme maison » + Pelland 2026) :
 // 6-12 séries dures/muscle/sem ; un polyarticulaire compte 1 série pour le muscle
@@ -69,10 +71,10 @@ export function sessionVolumeCap(split: string, sessionsPerWeek: number): number
   return Math.max(4, Math.min(MAX_SETS_PER_MUSCLE_SESSION, Math.round(WEEKLY_SETS_TARGET / hits)))
 }
 
-/** Séries fractionnaires par muscle des séances terminées sur les 7 derniers jours. */
-export function rollingWeekVolume(sessions: readonly Session[], now = Date.now()): Record<string, number> {
+/** Séries fractionnaires par muscle des séances terminées (+ sports à résistance) sur les 7 derniers jours. */
+export function rollingWeekVolume(sessions: readonly Session[], now = Date.now(), activities: readonly Activity[] = []): Record<string, number> {
   const from = now - 7 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000 // 7 j moins 1 h : même créneau la semaine d'avant exclu
-  const total: Record<string, number> = {}
+  const total: Record<string, number> = { ...activityWeekVolume(activities, now) }
   for (const s of sessions) {
     if (!s.completed || new Date(s.date).getTime() < from) continue
     for (const [g, v] of Object.entries(fractionalVolume(s.exercises || []))) total[g] = (total[g] ?? 0) + v

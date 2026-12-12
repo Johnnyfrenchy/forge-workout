@@ -11,13 +11,14 @@ import { ConfirmModal } from '../components/ConfirmModal'
 import { ExercisePreviewCard } from '../components/ExercisePreviewCard'
 import { SwapPanel } from '../components/SwapPanel'
 import { MetaBlock } from '../components/MetaBlock'
+import { ActivityBar } from '../components/ActivityBar'
 import { useT, useLang, dateLocale, localizeSessionType } from '../i18n'
 import type { MessageKey } from '../i18n'
 
 const ENERGY_LABEL: Record<Energy, MessageKey> = { low: 'checkin.sumLow', ok: 'checkin.sumOk', high: 'checkin.sumHigh' }
 
 export function TodayScreen() {
-  const { sessions, settings, currentSession, startSession, setTab, discardCurrentSession, updateSettings } = useApp()
+  const { sessions, activities, settings, currentSession, startSession, setTab, discardCurrentSession, updateSettings } = useApp()
   const t = useT()
   const lang = useLang()
   const [useDeload, setUseDeload] = useState(false)
@@ -49,7 +50,7 @@ export function TodayScreen() {
 
     // La récup du jour passe par l'énergie du check-in ; la réduction liée à la durée de pause reste automatique
     if (forcedSessionKey) {
-      return buildSessionFromType(forcedSessionKey, sessions, 'good', useDeload, equipmentContext(settings), settings.excludedGroups || [], checkIn)
+      return buildSessionFromType(forcedSessionKey, sessions, 'good', useDeload, equipmentContext(settings), settings.excludedGroups || [], checkIn, activities)
     }
 
     return buildNextSession(sessions, settings, {
@@ -58,8 +59,9 @@ export function TodayScreen() {
       acceptDeload: useDeload,
       split: forcedSplit || undefined,
       checkIn,
+      activities,
     })
-  }, [sessions, settings, checkInDone, checkIn?.energy, checkIn?.minutes, useDeload, forcedSplit, forcedSessionKey, regenNonce, lang])
+  }, [sessions, activities, settings, checkInDone, checkIn?.energy, checkIn?.minutes, useDeload, forcedSplit, forcedSessionKey, regenNonce, lang])
 
   const resetProposal = () => {
     setUseDeload(false)
@@ -129,6 +131,7 @@ export function TodayScreen() {
   if (proposedSession.type === 'rest') {
     return (
       <div className="p-4 max-w-screen-md mx-auto">
+        <ActivityBar />
         <div className="card p-6 anim-fade-up">
           <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest">{t('today.rest')}</div>
           <div className="font-display text-3xl mt-2 leading-tight">{t('today.restTitle')}</div>
@@ -179,6 +182,8 @@ export function TodayScreen() {
           </button>
         )}
       </div>
+
+      <ActivityBar />
 
       <div className="card-accent relative anim-fade-up">
         <div className="absolute top-0 right-0 w-16 h-1.5 bg-[var(--accent)]"></div>

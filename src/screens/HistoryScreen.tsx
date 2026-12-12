@@ -2,14 +2,20 @@ import { useState } from 'react'
 import { useApp } from '../hooks/useApp'
 import { ConfirmModal } from '../components/ConfirmModal'
 import type { Session } from '../data/constants'
+import type { Activity } from '../data/sports'
 import { useT, useLang, dateLocale, localizeSessionType } from '../i18n'
 
 export function HistoryScreen() {
-  const { sessions, deleteSession } = useApp()
+  const { sessions, activities, deleteSession, deleteActivity } = useApp()
   const t = useT()
   const completed = sessions.filter(s => s.completed).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+  // Muscu et autres sports mélangés, du plus récent au plus ancien
+  const items: ({ kind: 'session'; s: Session } | { kind: 'activity'; a: Activity })[] = [
+    ...completed.map(s => ({ kind: 'session' as const, s })),
+    ...activities.map(a => ({ kind: 'activity' as const, a })),
+  ].sort((x, y) => new Date(x.kind === 'session' ? x.s.date : x.a.date).getTime() < new Date(y.kind === 'session' ? y.s.date : y.a.date).getTime() ? 1 : -1)
 
-  if (completed.length === 0) {
+  if (items.length === 0) {
     return (
       <div className="p-6 text-center">
         <div className="font-display text-xl">{t('hist.empty')}</div>
@@ -22,7 +28,9 @@ export function HistoryScreen() {
     <div className="p-4 max-w-screen-md mx-auto pb-safe">
       <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">{t('hist.header', { n: completed.length })}</div>
       <div className="space-y-2">
-        {completed.map(s => <HistoryCard key={s.id} session={s} onDelete={deleteSession} />)}
+        {items.map(it => it.kind === 'session'
+          ? <HistoryCard key={it.s.id} session={it.s} onDelete={deleteSession} />
+          : <ActivityCard key={it.a.id} activity={it.a} onDelete={deleteActivity} />)}
       </div>
     </div>
   )
@@ -89,6 +97,36 @@ function HistoryCard({ session, onDelete }: { session: Session; onDelete: (id: s
           body={t('hist.deleteBody')}
           confirmLabel={t('hist.delete')}
           onConfirm={() => { setConfirmDelete(false); onDelete(session.id) }}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
+    </div>
+  )
+}
+
+const INTENSITY_KEY = { easy: 'activity.easy', moderate: 'activity.moderate', hard: 'activity.hard' } as const
+
+function ActivityCard({ activity, onDelete }: { activity: Activity; onDelete: (id: string) => void }) {
+  const t = useT()
+  const lang = useLang()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const date = new Date(activity.date)
+
+  return (
+    <div className="card p-3 flex items-center justify-between">
+      <div>
+        <div className="font-display text-base">{t(`sport.${activity.sport}` as const)}</div>
+        <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">
+          {date.toLocaleDateString(dateLocale(lang), { weekday: 'short', day: '2-digit', month: 'short' })} · {t('activity.histMeta', { minutes: activity.minutes, intensity: t(INTENSITY_KEY[activity.intensity]) })}
+        </div>
+      </div>
+      <button onClick={() => setConfirmDelete(true)} aria-label={t('hist.delete')} className="font-mono text-[10px] text-[var(--ink-dim)] px-2">✕</button>
+      {confirmDelete && (
+        <ConfirmModal
+          title={t('activity.deleteTitle')}
+          body={t('activity.deleteBody')}
+          confirmLabel={t('hist.delete')}
+          onConfirm={() => { setConfirmDelete(false); onDelete(activity.id) }}
           onCancel={() => setConfirmDelete(false)}
         />
       )}

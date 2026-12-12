@@ -1,8 +1,15 @@
 import { SPLIT_GROUPS } from '../data/constants'
 import { SESSION_TYPES } from '../data/sessionTypes'
 import type { Session } from '../data/constants'
+import type { Activity } from '../data/sports'
+import { activityHoursEquivalent } from './activities'
 
-export function hoursSinceGroupTrained(sessions: Session[], group: string): number {
+/** Heures depuis le dernier travail du groupe (muscu, ou activité hors muscu ramenée à l'échelle des 48 h). */
+export function hoursSinceGroupTrained(sessions: Session[], group: string, activities: readonly Activity[] = []): number {
+  return Math.min(liftHoursSince(sessions, group), activityHoursEquivalent(activities, group))
+}
+
+function liftHoursSince(sessions: Session[], group: string): number {
   const completed = sessions.filter(s => s.completed)
   let mostRecent = 0
   for (const s of completed) {
@@ -80,7 +87,7 @@ export interface ScoredSession {
  * - If lastAvgRpe ≥ 9 overall → boost rest (preferring different focus) by +10
  * - Style alternation bonus corrected: same focus+style = -10, same focus diff style = +2, diff focus = +12
  */
-export function pickNextSessionType(sessions: Session[], split: string): ScoredSession {
+export function pickNextSessionType(sessions: Session[], split: string, activities: readonly Activity[] = []): ScoredSession {
   const completed = sessions
     .filter(s => s.completed)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -99,7 +106,7 @@ export function pickNextSessionType(sessions: Session[], split: string): ScoredS
 
   const scored: ScoredSession[] = candidates.map(c => {
     const groups = groupsForFocus(c.focus)
-    const minHours = Math.min(...groups.map(g => hoursSinceGroupTrained(sessions, g)))
+    const minHours = Math.min(...groups.map(g => hoursSinceGroupTrained(sessions, g, activities)))
     const restOK = minHours >= 48
 
     const avgFreq = groups.reduce((sum, g) => sum + (freqMap[g] || 0), 0) / Math.max(1, groups.length)
