@@ -105,6 +105,8 @@ export interface Session {
   exercises: ExerciseEntry[]
   completed: boolean
   completedAt?: string
+  /** Dernière modification depuis l'historique */
+  editedAt?: string
   loggedExercises?: LoggedExercise[]
   sentiment?: string
   sessionNote?: string

@@ -19,7 +19,7 @@ const INTENSITIES: { key: Intensity; label: MessageKey; sub: MessageKey }[] = [
 ]
 
 /** Date → valeur d'un <input type="datetime-local"> (heure locale). */
-function toLocalInput(d: Date): string {
+export function toLocalInput(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
 }
