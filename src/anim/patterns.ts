@@ -380,9 +380,10 @@ const plank = mv('toe', 92, G - 1,
   { torso: 277, uArm: 180, fArm: 270, thigh: 97, shin: 97, foot: 170 },
   { focus: ['lower'], track: 'hip', tempo: HOLD })
 
+// Avant-bras/main au sol : corps incliné pour que la main touche le sol.
 const sidePlank = mv('ankle', 92, G - 3,
-  { torso: 290, uArm: 180, fArm: 180, armL: 0.95, uArm2: 0, fArm2: 0, thigh: 104, shin: 104, foot: 180, thigh2: 104, shin2: 104, foot2: 180 },
-  { torso: 286, uArm: 180, fArm: 180, armL: 0.95, uArm2: 0, fArm2: 0, thigh: 100, shin: 100, foot: 180, thigh2: 100, shin2: 100, foot2: 180 },
+  { torso: 293, uArm: 180, fArm: 180, armL: 0.95, uArm2: 0, fArm2: 0, thigh: 113, shin: 113, foot: 90, thigh2: 113, shin2: 113, foot2: 90 },
+  { torso: 289, uArm: 180, fArm: 180, armL: 0.95, uArm2: 0, fArm2: 0, thigh: 109, shin: 109, foot: 90, thigh2: 109, shin2: 109, foot2: 90 },
   { front: true, focus: ['lower'], track: 'hip', tempo: HOLD })
 
 const hangLeg = mv('hand', 60, 10,
@@ -445,10 +446,12 @@ const elevPike = mv('hand', 40, G - 1,
   { torso: 186, uArm: 50, fArm: 196, thigh: 108, shin: 108, foot: 30 },
   { props: [GROUND, { k: 'box', x: 70, y: 64, w: 22, h: G - 64 }], focus: ['uArm'], track: 'head' })
 
-const invRowBent = mv('hand', 40, 54,
-  { torso: 280, uArm: 10, fArm: 5, thigh: 45, shin: 170, foot: 90 },
-  { torso: 272, uArm: 120, fArm: 330, thigh: 140, shin: 170, foot: 90 },
-  { props: [GROUND, { k: 'box', x: 18, y: 51, w: 30, h: 3 }], focus: ['upper'], track: 'shoulder' })
+// Pieds à plat, genoux fléchis (tibias verticaux), corps droit épaules-genoux ;
+// bras résolus pour que les mains restent sur la table.
+const invRowBent = mv('ankle', 81.7, G - 3,
+  { torso: 256.5, uArm: 0, fArm: 0, thigh: 76.5, shin: 180, foot: 270 },
+  { torso: 275, uArm: 62, fArm: 300, thigh: 95, shin: 180, foot: 270 },
+  { props: [GROUND, { k: 'box', x: 20, y: 51, w: 34, h: 3 }], focus: ['upper'], track: 'shoulder' })
 
 const boxPistol = mv('ankle', 62, G - 1,
   { torso: 4, uArm: 90, fArm: 90, thigh: 178, shin: 182, foot: 90, thigh2: 140, shin2: 120, foot2: 60 },
