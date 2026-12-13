@@ -107,6 +107,8 @@ export function solve(p: Pose): Joints {
 }
 
 const lerp = (x: number, y: number, t: number) => x + (y - x) * t
+/** Interpolation d'angle par le plus court chemin (évite les membres qui font le tour). */
+const lerpAngle = (x: number, y: number, t: number) => x + ((((y - x) % 360) + 540) % 360 - 180) * t
 const ANGLE_KEYS: (keyof Angles)[] = ['torso', 'uArm', 'fArm', 'thigh', 'shin', 'foot', 'uArm2', 'fArm2', 'thigh2', 'shin2', 'foot2', 'armL', 'legL']
 
 function fallback(p: Pose, k: keyof Angles): number {
@@ -124,7 +126,7 @@ export function mix(p: Pose, q: Pose, t: number): Pose {
     if (va === undefined && vb === undefined) continue
     const fa = va ?? fallback(p, k)
     const fb = vb ?? fallback(q, k)
-    a[k] = lerp(fa, fb, t)
+    a[k] = k === 'armL' || k === 'legL' ? lerp(fa, fb, t) : lerpAngle(fa, fb, t)
   }
   return { a, anchor: p.anchor, front: p.front, x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t) }
 }
