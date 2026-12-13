@@ -32,7 +32,7 @@ export function dequeue(outbox: readonly Op[], op: Op): Op[] {
   return outbox.filter(o => !(sameOp(o, op) && o.v === op.v))
 }
 
-const byDateDesc = <T extends { date: string }>(a: T, b: T) =>
+export const byDateDesc = <T extends { date: string }>(a: T, b: T) =>
   (b.date || '').localeCompare(a.date || '')
 
 function upsert<T extends { id: string }>(list: T[], item: T): T[] {

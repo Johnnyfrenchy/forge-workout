@@ -12,7 +12,7 @@ import type { Session, Settings, AppData } from '../data/constants'
 import type { Activity } from '../data/sports'
 import type { Auth } from 'firebase/auth'
 import type { Firestore } from 'firebase/firestore'
-import { enqueue, dequeue, reconcile, cleanSession, type Op } from './sync'
+import { enqueue, dequeue, reconcile, cleanSession, byDateDesc, type Op } from './sync'
 
 const OUTBOX_KEY = 'forge_outbox_v1'
 /** uid du compte dont le localStorage est le miroir */
@@ -258,6 +258,8 @@ export class Store {
     const idx = local.sessions.findIndex(s => s.id === session.id)
     if (idx >= 0) local.sessions[idx] = session
     else local.sessions.unshift(session)
+    // Date modifiée depuis l'historique : on garde l'ordre récent → ancien
+    if (idx >= 0) local.sessions.sort(byDateDesc)
     this.writeLocal(local)
     this.queue({ kind: 'session', id: session.id })
   }

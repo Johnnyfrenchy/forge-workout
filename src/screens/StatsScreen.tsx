@@ -4,6 +4,7 @@ import { computeFrequency } from '../algo/frequency'
 import { groupFrequencyMap } from '../algo/sessionPicker'
 import { groupSessionsByWeek, weekVolume, isoWeekKey } from '../algo/deload'
 import { KpiCard } from '../components/KpiCard'
+import { RecordsCard } from '../components/RecordsCard'
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip,
   ResponsiveContainer, CartesianGrid,
@@ -65,6 +66,8 @@ export function StatsScreen() {
         <KpiCard label={t('stats.vol7')} value={fmtVol(weekData.slice(-1)[0]?.volume || 0)} unit="KG·R" />
         <KpiCard label={t('stats.freq')} value={computeFrequency(sessions, 14).toFixed(1)} unit="/WK" />
       </div>
+
+      <RecordsCard sessions={sessions} />
 
       <div className="card p-4 mb-4">
         <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">{t('stats.volume12')}</div>

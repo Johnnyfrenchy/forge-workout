@@ -249,3 +249,4 @@ input[type=range]::-moz-range-thumb {
   .anim-screen, .anim-row, .anim-scan, .anim-fade-up { animation-name: backdropIn; }
   .loader-track::after, .pulse-accent, .anim-blink { animation: none; }
 }
+input[aria-invalid=true] { border-color: var(--danger); }

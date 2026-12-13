@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef, createContext, useContext } from 'react'
 import { createLatest } from './latestState'
 import { store } from '../storage/store'
+import { byDateDesc } from '../storage/sync'
 import type { Session, Settings, AppData } from '../data/constants'
 import type { Activity } from '../data/sports'
 import { setLang, detectLang } from '../i18n'
@@ -23,6 +24,8 @@ export interface AppContextValue {
   finishSession: (finalSession: Session) => Promise<void>
   discardCurrentSession: () => Promise<void>
   deleteSession: (id: string) => Promise<void>
+  /** Modifie une séance terminée (depuis l'historique) ; synchro comme une nouvelle écriture */
+  updateSession: (session: Session) => Promise<void>
   addActivity: (activity: Activity) => Promise<void>
   deleteActivity: (id: string) => Promise<void>
   isFirebase: boolean
@@ -161,6 +164,11 @@ export function useAppState() {
     setSessions(prev => prev.filter(s => s.id !== id))
   }, [])
 
+  const updateSession = useCallback(async (session: Session) => {
+    await store.saveSession(session)
+    setSessions(prev => [session, ...prev.filter(s => s.id !== session.id)].sort(byDateDesc))
+  }, [])
+
   const addActivity = useCallback(async (activity: Activity) => {
     await store.saveActivity(activity)
     setActivities(prev => [activity, ...prev.filter(a => a.id !== activity.id)])
@@ -175,12 +183,12 @@ export function useAppState() {
     bootState, sessions, activities, settings, currentSession, tab, setTab,
     completeOnboarding, updateSettings,
     startSession, updateCurrentSession, finishSession, discardCurrentSession,
-    deleteSession, addActivity, deleteActivity,
+    deleteSession, updateSession, addActivity, deleteActivity,
     isFirebase: store.isFirebase(),
     reloadFromAccount, signOut,
   }), [reloadFromAccount, signOut, bootState, sessions, activities, settings, currentSession, tab,
       completeOnboarding, updateSettings, startSession, updateCurrentSession,
-      finishSession, discardCurrentSession, deleteSession, addActivity, deleteActivity])
+      finishSession, discardCurrentSession, deleteSession, updateSession, addActivity, deleteActivity])
 
   return value
 }

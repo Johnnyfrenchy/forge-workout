@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useApp } from '../hooks/useApp'
 import { ConfirmModal } from '../components/ConfirmModal'
+import { EditSessionModal } from '../components/EditSessionModal'
+import { sessionPRs, sessionVolume, setWeights, e1rm, logUnit } from '../algo/history'
 import type { Session } from '../data/constants'
 import type { Activity } from '../data/sports'
 import { useT, useLang, dateLocale, localizeSessionType } from '../i18n'
 
 export function HistoryScreen() {
-  const { sessions, activities, deleteSession, deleteActivity } = useApp()
+  const { sessions, activities, deleteSession, updateSession, deleteActivity } = useApp()
   const t = useT()
+  const prs = useMemo(() => sessionPRs(sessions), [sessions])
   const completed = sessions.filter(s => s.completed).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   // Muscu et autres sports mélangés, du plus récent au plus ancien
   const items: ({ kind: 'session'; s: Session } | { kind: 'activity'; a: Activity })[] = [
@@ -29,22 +32,26 @@ export function HistoryScreen() {
       <div className="font-mono text-[10px] text-[var(--ink-dim)] tracking-widest mb-3">{t('hist.header', { n: completed.length })}</div>
       <div className="space-y-2">
         {items.map(it => it.kind === 'session'
-          ? <HistoryCard key={it.s.id} session={it.s} onDelete={deleteSession} />
+          ? <HistoryCard key={it.s.id} session={it.s} prs={prs.get(it.s.id)} onDelete={deleteSession} onSave={updateSession} />
           : <ActivityCard key={it.a.id} activity={it.a} onDelete={deleteActivity} />)}
       </div>
     </div>
   )
 }
 
-function HistoryCard({ session, onDelete }: { session: Session; onDelete: (id: string) => void }) {
+function HistoryCard({ session, prs, onDelete, onSave }: {
+  session: Session
+  prs?: Set<string>
+  onDelete: (id: string) => void
+  onSave: (s: Session) => void
+}) {
   const t = useT()
   const lang = useLang()
   const [expanded, setExpanded] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [editing, setEditing] = useState(false)
 
-  const totalVolume = (session.loggedExercises || []).reduce((sum, ex) => {
-    return sum + (ex.reps || []).reduce((a, b) => a + b, 0) * (ex.weight || 0)
-  }, 0)
+  const totalVolume = sessionVolume(session)
   const date = new Date(session.date)
 
   return (
@@ -52,9 +59,13 @@ function HistoryCard({ session, onDelete }: { session: Session; onDelete: (id: s
       <button onClick={() => setExpanded(!expanded)} className="w-full p-3 text-left">
         <div className="flex items-center justify-between">
           <div>
-            <div className="font-display text-base">{localizeSessionType(session.type)}</div>
+            <div className="font-display text-base">
+              {localizeSessionType(session.type)}
+              {prs && prs.size > 0 && <span className="ml-2 font-mono text-[9px] tracking-widest text-[var(--accent)] align-middle">★ {t('hist.pr')}</span>}
+            </div>
             <div className="font-mono text-[10px] text-[var(--ink-dim)] mt-0.5">
               {date.toLocaleDateString(dateLocale(lang), { weekday: 'short', day: '2-digit', month: 'short' })} · {session.muscleGroups?.join(' / ')}
+              {session.editedAt && <> · {t('hist.edited')}</>}
             </div>
           </div>
           <div className="text-right">
@@ -67,17 +78,26 @@ function HistoryCard({ session, onDelete }: { session: Session; onDelete: (id: s
       {expanded && (
         <div className="border-t border-[var(--line)] p-3 anim-fade-up">
           <div className="space-y-2">
-            {(session.loggedExercises || []).map((ex, i) => (
-              <div key={i} className="flex items-start justify-between text-xs gap-2">
-                <div className="flex-1 min-w-0">
-                  <div className="font-display truncate">{ex.name}</div>
-                  <div className="font-mono text-[10px] text-[var(--ink-dim)]">
-                    {ex.weight}kg × [{(ex.reps || []).join(', ')}]
+            {(session.loggedExercises || []).map((ex, i) => {
+              const ws = setWeights(ex)
+              const unit = logUnit(session, ex.id)
+              const best = unit === 'reps' ? Math.max(0, ...(ex.reps || []).map((r, k) => e1rm(ws[k], r) ?? 0)) : 0
+              return (
+                <div key={i} className="flex items-start justify-between text-xs gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-display truncate">
+                      {ex.name}
+                      {prs?.has(ex.id) && <span className="ml-1.5 font-mono text-[9px] text-[var(--accent)]">★ {t('hist.pr')}</span>}
+                    </div>
+                    <div className="font-mono text-[10px] text-[var(--ink-dim)]">{formatSets(ex.reps || [], ws, unit, t('hist.bw'))}</div>
+                  </div>
+                  <div className="font-mono text-[10px] text-[var(--ink-dim)] text-right">
+                    <div>RPE {ex.rpe?.toFixed(1) || '-'}</div>
+                    {best > 0 && <div>{t('hist.e1rm', { kg: fmtKg(best) })}</div>}
                   </div>
                 </div>
-                <div className="font-mono text-[10px] text-[var(--ink-dim)]">RPE {ex.rpe?.toFixed(1) || '-'}</div>
-              </div>
-            ))}
+              )
+            })}
           </div>
           {session.sessionNote && (
             <div className="mt-3 p-2 bg-[var(--bg-3)] border-l-2 border-[var(--accent)]">
@@ -85,10 +105,19 @@ function HistoryCard({ session, onDelete }: { session: Session; onDelete: (id: s
               <div className="text-xs mt-1">{session.sessionNote}</div>
             </div>
           )}
-          <button onClick={() => setConfirmDelete(true)} className="btn btn-ghost btn-danger text-[10px] mt-3">
-            {t('hist.delete')}
-          </button>
+          <div className="flex gap-2 mt-3">
+            <button onClick={() => setEditing(true)} className="btn btn-ghost text-[10px]">{t('hist.edit')}</button>
+            <button onClick={() => setConfirmDelete(true)} className="btn btn-ghost btn-danger text-[10px]">{t('hist.delete')}</button>
+          </div>
         </div>
+      )}
+
+      {editing && (
+        <EditSessionModal
+          session={session}
+          onSave={s => { setEditing(false); onSave(s) }}
+          onCancel={() => setEditing(false)}
+        />
       )}
 
       {confirmDelete && (
@@ -102,6 +131,19 @@ function HistoryCard({ session, onDelete }: { session: Session; onDelete: (id: s
       )}
     </div>
   )
+}
+
+const fmtKg = (n: number) => String(Math.round(n * 10) / 10)
+
+/** « 80kg × [8, 8, 7] », ou série par série si les charges varient (« 80×8 · 85×6 »). */
+function formatSets(reps: number[], ws: (number | null)[], unit: 'reps' | 'sec', bw: string): string {
+  const suffix = unit === 'sec' ? 's' : ''
+  const uniq = [...new Set(ws.map(w => w ?? 0))]
+  if (uniq.length <= 1) {
+    const w = ws[0]
+    return `${w != null ? `${fmtKg(w)}kg` : bw} × [${reps.map(r => `${r}${suffix}`).join(', ')}]`
+  }
+  return reps.map((r, i) => `${ws[i] != null ? fmtKg(ws[i] as number) : bw}×${r}${suffix}`).join(' · ')
 }
 
 const INTENSITY_KEY = { easy: 'activity.easy', moderate: 'activity.moderate', hard: 'activity.hard' } as const
