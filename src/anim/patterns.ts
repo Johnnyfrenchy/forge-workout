@@ -230,9 +230,11 @@ const pushup = mv('hand', 38, G - 1,
   { torso: 274, uArm: 110, fArm: 205, thigh: 95, shin: 95, foot: 185 },
   { focus: ['upper', 'uArm'], track: 'shoulder' })
 
+// Mains au sol, genou au sol dans les deux poses (angles résolus pour que le
+// genou touche le sol : corps droit épaule-hanche-genou).
 const kneePushup = mv('hand', 40, G - 1,
-  { torso: 300, uArm: 180, fArm: 180, thigh: 120, shin: 60, foot: 60 },
-  { torso: 280, uArm: 110, fArm: 205, thigh: 102, shin: 70, foot: 60 },
+  { torso: 308, uArm: 180, fArm: 180, thigh: 128, shin: 60, foot: 60 },
+  { torso: 292, uArm: 110, fArm: 205, thigh: 112, shin: 60, foot: 60 },
   { focus: ['upper', 'uArm'], track: 'shoulder' })
 
 const declinePushup = mv('hand', 34, G - 1,
@@ -313,10 +315,13 @@ const dbRow = mv('ankle', 74, G - 1,
   { ...STAND, torso: 78, uArm: 250, fArm: 175, uArm2: 175, fArm2: 175, thigh: 165, shin: 190, thigh2: 200, shin2: 200 },
   { props: [GROUND, { k: 'db', at: 'hand' }], focus: ['upper'] })
 
-const invRow = mv('hand', 40, 54,
-  { torso: 282, uArm: 10, fArm: 5, thigh: 102, shin: 102, foot: 10 },
-  { torso: 274, uArm: 120, fArm: 330, thigh: 97, shin: 97, foot: 5 },
-  { props: [GROUND, { k: 'box', x: 18, y: 51, w: 30, h: 3 }], focus: ['upper'], track: 'shoulder' })
+// Talons plantés (ancre cheville), corps droit qui pivote autour des pieds ;
+// les angles des bras sont résolus pour que les mains restent sur le bord
+// de la table (hang bras tendus -> poitrine sous la table).
+const invRow = mv('ankle', 101.5, G - 3,
+  { torso: 277, uArm: 0, fArm: 0, thigh: 97, shin: 97, foot: 270 },
+  { torso: 288, uArm: 42, fArm: 293, thigh: 108, shin: 108, foot: 270 },
+  { props: [GROUND, { k: 'box', x: 20, y: 51, w: 34, h: 3 }], focus: ['upper'], track: 'shoulder' })
 
 const pullover = mv('ankle', 52, G - 1,
   { ...STAND, torso: 20, uArm: 40, fArm: 40, thigh: 172, shin: 186 },
@@ -375,9 +380,10 @@ const plank = mv('toe', 92, G - 1,
   { torso: 277, uArm: 180, fArm: 270, thigh: 97, shin: 97, foot: 170 },
   { focus: ['lower'], track: 'hip', tempo: HOLD })
 
+// Avant-bras/main au sol : corps incliné pour que la main touche le sol.
 const sidePlank = mv('ankle', 92, G - 3,
-  { torso: 290, uArm: 180, fArm: 180, armL: 0.95, uArm2: 0, fArm2: 0, thigh: 104, shin: 104, foot: 180, thigh2: 104, shin2: 104, foot2: 180 },
-  { torso: 286, uArm: 180, fArm: 180, armL: 0.95, uArm2: 0, fArm2: 0, thigh: 100, shin: 100, foot: 180, thigh2: 100, shin2: 100, foot2: 180 },
+  { torso: 293, uArm: 180, fArm: 180, armL: 0.95, uArm2: 0, fArm2: 0, thigh: 113, shin: 113, foot: 90, thigh2: 113, shin2: 113, foot2: 90 },
+  { torso: 289, uArm: 180, fArm: 180, armL: 0.95, uArm2: 0, fArm2: 0, thigh: 109, shin: 109, foot: 90, thigh2: 109, shin2: 109, foot2: 90 },
   { front: true, focus: ['lower'], track: 'hip', tempo: HOLD })
 
 const hangLeg = mv('hand', 60, 10,
@@ -410,9 +416,12 @@ const russianTwist = mv('hip', 60, G - 13,
   { torso: 20, uArm: 160, fArm: 125, uArm2: 135, fArm2: 145, armL: 0.7, thigh: 295, shin: 195, foot: 250, thigh2: 65, shin2: 165, foot2: 110, legL: 0.65 },
   { front: true, props: [GROUND], focus: ['lower'], tempo: { down: { ms: 800, hold: 150 }, up: { ms: 800, hold: 150 } } })
 
-const birdDog = mv('knee', 70, G - 2,
-  { torso: 270, uArm: 180, fArm: 180, thigh: 180, shin: 90, foot: 180, uArm2: 180, fArm2: 180, thigh2: 180, shin2: 90, foot2: 180 },
-  { torso: 270, uArm: 272, fArm: 272, thigh: 180, shin: 90, foot: 180, uArm2: 180, fArm2: 180, thigh2: 88, shin2: 88, foot2: 180 },
+// Mains au sol sous les épaules, genoux sous les hanches, tout touche le sol
+// (jambes allongées un peu pour que les genoux atteignent le sol).
+const BD = { legL: 1.2 }
+const birdDog = mv('knee', 67.6, 89.7,
+  { torso: 280, uArm: 180, fArm: 180, thigh: 180, shin: 90, foot: 180, uArm2: 180, fArm2: 180, thigh2: 180, shin2: 90, foot2: 180, ...BD },
+  { torso: 280, uArm: 272, fArm: 272, thigh: 180, shin: 90, foot: 180, uArm2: 180, fArm2: 180, thigh2: 88, shin2: 88, foot2: 180, ...BD },
   { focus: ['lower'], tempo: HOLD })
 
 const hollow = mv('hip', 60, G - 3,
@@ -437,10 +446,12 @@ const elevPike = mv('hand', 40, G - 1,
   { torso: 186, uArm: 50, fArm: 196, thigh: 108, shin: 108, foot: 30 },
   { props: [GROUND, { k: 'box', x: 70, y: 64, w: 22, h: G - 64 }], focus: ['uArm'], track: 'head' })
 
-const invRowBent = mv('hand', 40, 54,
-  { torso: 280, uArm: 10, fArm: 5, thigh: 45, shin: 170, foot: 90 },
-  { torso: 272, uArm: 120, fArm: 330, thigh: 140, shin: 170, foot: 90 },
-  { props: [GROUND, { k: 'box', x: 18, y: 51, w: 30, h: 3 }], focus: ['upper'], track: 'shoulder' })
+// Pieds à plat, genoux fléchis (tibias verticaux), corps droit épaules-genoux ;
+// bras résolus pour que les mains restent sur la table.
+const invRowBent = mv('ankle', 81.7, G - 3,
+  { torso: 256.5, uArm: 0, fArm: 0, thigh: 76.5, shin: 180, foot: 270 },
+  { torso: 275, uArm: 62, fArm: 300, thigh: 95, shin: 180, foot: 270 },
+  { props: [GROUND, { k: 'box', x: 20, y: 51, w: 34, h: 3 }], focus: ['upper'], track: 'shoulder' })
 
 const boxPistol = mv('ankle', 62, G - 1,
   { torso: 4, uArm: 90, fArm: 90, thigh: 178, shin: 182, foot: 90, thigh2: 140, shin2: 120, foot2: 60 },
