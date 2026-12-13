@@ -158,7 +158,7 @@ const hipThrust = mv('shoulder', 32, 71,
   { torso: 268, uArm: 90, fArm: 90, thigh: 92, shin: 178, foot: 90 },
   { props: [GROUND, { k: 'bench', x: 12, y: 73, w: 22 }, { k: 'plate', at: 'hip', r: 7 }], focus: ['thigh'], track: 'hip' })
 
-const glBridge = mv('shoulder', 32, G - 3,
+const glBridge = mv('shoulder', 32, G - 6,
   { torso: 270, uArm: 95, fArm: 95, thigh: 50, shin: 160, foot: 90, thigh2: 60, shin2: 60, foot2: 60 },
   { torso: 250, uArm: 95, fArm: 95, thigh: 72, shin: 170, foot: 90, thigh2: 70, shin2: 70, foot2: 70 },
   { focus: ['thigh'], track: 'hip' })
@@ -200,7 +200,7 @@ const benchPress = mv('hip', 72, 66,
   { torso: 270, uArm: 140, fArm: 2, thigh: 110, shin: 175, foot: 90 },
   { props: [GROUND, BENCH, { k: 'plate', at: 'hand', r: 8 }], focus: ['upper', 'uArm'], tempo: { down: { ms: 1300, hold: 150 }, up: { ms: 900, hold: 500 } } })
 
-const floorPress = mv('hip', 72, G - 3,
+const floorPress = mv('hip', 72, G - 6,
   { torso: 270, uArm: 0, fArm: 0, thigh: 55, shin: 155, foot: 90 },
   { torso: 270, uArm: 110, fArm: 0, thigh: 55, shin: 155, foot: 90 },
   { props: [GROUND, { k: 'db', at: 'hand' }], focus: ['upper', 'uArm'] })
@@ -411,10 +411,13 @@ const pallof = mv('ankle', 52, G - 1,
   { ...STAND, uArm: 90, fArm: 90 },
   { props: [GROUND, { k: 'handle', at: 'hand' }], focus: ['lower'] })
 
-const russianTwist = mv('hip', 60, G - 13,
-  { torso: 340, uArm: 225, fArm: 215, uArm2: 200, fArm2: 235, armL: 0.7, thigh: 295, shin: 195, foot: 250, thigh2: 65, shin2: 165, foot2: 110, legL: 0.65 },
-  { torso: 20, uArm: 160, fArm: 125, uArm2: 135, fArm2: 145, armL: 0.7, thigh: 295, shin: 195, foot: 250, thigh2: 65, shin2: 165, foot2: 110, legL: 0.65 },
-  { front: true, props: [GROUND], focus: ['lower'], tempo: { down: { ms: 800, hold: 150 }, up: { ms: 800, hold: 150 } } })
+// Assis, buste incliné en arrière, talons au sol ; en vue de profil la rotation
+// se lit par les bras qui passent de « devant » à « vers le spectateur » (raccourci).
+const RT = { torso: 335, thigh: 45, shin: 135, foot: 90, uArm: 70, fArm: 90 }
+const russianTwist = mv('hip', 60, G - 3,
+  { ...RT, armL: 1 },
+  { ...RT, armL: 0.3 },
+  { props: [GROUND], focus: ['lower'], track: 'hand', tempo: { down: { ms: 800, hold: 150 }, up: { ms: 800, hold: 150 } } })
 
 // Mains au sol sous les épaules, genoux sous les hanches, tout touche le sol
 // (jambes allongées un peu pour que les genoux atteignent le sol).
@@ -458,7 +461,7 @@ const boxPistol = mv('ankle', 62, G - 1,
   { torso: 34, uArm: 80, fArm: 80, thigh: 98, shin: 204, foot: 90, thigh2: 92, shin2: 95, foot2: 20 },
   { props: [GROUND, { k: 'box', x: 28, y: 72, w: 20, h: G - 72 }], focus: ['thigh'], track: 'hip' })
 
-const gluteBridge = mv('shoulder', 32, G - 3,
+const gluteBridge = mv('shoulder', 32, G - 6,
   { torso: 270, uArm: 95, fArm: 95, thigh: 50, shin: 160, foot: 90 },
   { torso: 250, uArm: 95, fArm: 95, thigh: 72, shin: 170, foot: 90 },
   { focus: ['thigh'], track: 'hip' })
